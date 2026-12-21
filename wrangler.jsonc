@@ -1,0 +1,16 @@
+{
+  "name": "smarteststate",
+  "main": "dist/index.mjs",
+  "compatibility_date": "2025-09-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "smarteststate",
+      "database_id": "00000000-0000-4000-8000-000000000000",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "build": {
+    "command": "npm run build"
+  }
+}

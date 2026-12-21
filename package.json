@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test",
     "start": "node server.js",
-    "partners": "node partners.js"
+    "partners": "node partners.js",
+    "build": "node cloudflare/build.mjs"
   },
   "keywords": [],
   "author": "",

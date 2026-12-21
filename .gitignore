@@ -1,0 +1,10 @@
+node_modules/
+*.sqlite*
+.DS_Store
+my-campaign*.json
+.env
+.env.*
+.dev.vars*
+.wrangler/
+dist/
+*.log

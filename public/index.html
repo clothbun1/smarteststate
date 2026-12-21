@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartestState — India’s live quiz</title>
+<meta name="description" content="Represent your state or union territory in a five-question live quiz against another player in India. Follow the national rankings.">
+<link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="/style.css">
+<script src="/languages.js" defer></script>
+<script src="/partners.js" defer></script>
+<script src="/competition.js" defer></script>
+<script src="/social.js" defer></script>
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><nav><a class="brand" href="/"><img src="/logo.svg" alt="">Smartest<span>State</span></a>
+<div class="status"><i></i><span id="online">Connecting</span></div>
+<select id="language" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select><button id="help"><b data-icon="circle-help"></b>How to play</button><button id="profile" aria-label="My profile and statistics"><b data-icon="user-round"></b>My profile</button></nav></header>
+<main>
+<div id="home">
+<div class="modes"><label><b data-icon="gamepad-2"></b><select id="category" aria-label="Quiz category"></select></label><button id="cup"><b data-icon="trophy"></b>Daily Cup</button><button id="badges"><b data-icon="zap"></b>Achievements <span id="badgeCount"></span></button><div id="partnerSlot"></div></div>
+<section class="hero">
+<div class="intro">
+<div class="tag"><i class="flag"></i> ALL INDIA QUIZ BATTLE</div>
+<h1>Which is India’s<br><span>smartest state?</span></h1>
+<p>Represent your state in a live 1v1 quiz. Answer five<br class="wide"> questions and climb the national rankings.</p>
+<div class="actions">
+<button id="select"><b data-icon="map-pin"></b><span id="selection">Select your state</span><b data-icon="chevron-down"></b></button>
+<button class="primary" id="join"><b data-icon="swords"></b>Play live</button>
+</div>
+<div class="extras"><button id="friends"><b data-icon="users"></b>Play a friend</button><button id="practice"><b data-icon="gamepad-2"></b>Practice vs bot</button></div>
+</div>
+<div class="art" aria-hidden="true"><svg id="map" viewBox="-72 -92 700 710"></svg></div>
+</section>
+<aside id="bannerSlot"></aside>
+<section class="rankings">
+<div class="sectionHead"><h2><b data-icon="trophy"></b>National rankings</h2><small id="live"><i></i>LIVE</small>
+<label class="search"><b data-icon="search"></b><input id="query" type="search" placeholder="Search states" aria-label="Search states and union territories"></label></div>
+<div class="table"><div class="row labels"><span>Rank</span><span>State / UT</span><span>Played</span><span>Wins</span><span>Accuracy</span><span>Rating</span></div>
+<div id="rows"></div></div>
+<p class="note">All regions start at 1,500. A region earns a rank after its first completed live match.</p>
+</section>
+</div>
+<section id="game" hidden></section>
+<footer>SmartestState · India <button id="advertise">Advertise with us</button><button id="credits">Credits</button></footer>
+</main>
+<dialog id="modal"><div class="sectionHead"><h2 id="modalTitle"></h2><button id="close" aria-label="Close"><b data-icon="x"></b></button></div><div id="content"></div></dialog>
+</body></html>
