@@ -13,12 +13,6 @@ Match interrupted|मैच रुक गया|सामना थांबल�
 Waiting for your opponent…|प्रतिद्वंद्वी का इंतज़ार…|प्रतिस्पर्ध्याची प्रतीक्षा…
 Cancel request|अनुरोध रद्द करें|विनंती रद्द करा
 Unranked · Same opponent|बिना रैंक · वही खिलाड़ी|क्रमवारीबाहेर · तोच खेळाडू
-Mixed quiz|मिश्रित प्रश्न|मिश्र प्रश्न
-Geography|भूगोल|भूगोल
-History & culture|इतिहास और संस्कृति|इतिहास व संस्कृती
-Sports|खेल|खेळ
-Science|विज्ञान|विज्ञान
-Maths|गणित|गणित
 Select your state|राज्य चुनें|राज्य निवडा
 Play live|लाइव खेलें|थेट खेळा
 Play a friend|दोस्त के साथ खेलें|मित्रासोबत खेळा
@@ -53,7 +47,7 @@ Live victory|लाइव जीत|थेट विजय
 Perfect game|सभी सही|सर्व बरोबर
 Three straight wins|लगातार तीन जीत|सलग तीन विजय
 Play a friend match|दोस्त के साथ एक मैच|मित्रासोबत एक सामना
-Try three categories|तीन श्रेणियाँ खेलें|तीन विषय खेळा
+Play three matches|तीन मैच खेलें|तीन सामने खेळा
 Finish a Daily Cup|दैनिक कप पूरा करें|दैनिक चषक पूर्ण करा
 Play ten matches|दस मैच खेलें|दहा सामने खेळा
 Unlocked|अनलॉक हुआ|मिळाले
@@ -113,8 +107,6 @@ Edit profile|प्रोफ़ाइल बदलें|प्रोफाइ�
 Display name|दिखने वाला नाम|दिसणारे नाव
 Choose an avatar|अवतार चुनें|अवतार निवडा`.split('\n').map(s=>{const [en,hi,mr]=s.split('|');return [en,lang==='hi'?hi:mr]}))
 const t=s=>lang==='en'?s:Object.hasOwn(strings,s)?strings[s]:s
-const topics={mixed:'Mixed quiz',geography:'Geography',history:'History & culture',sports:'Sports',science:'Science',math:'Maths'}
-const topic=c=>t(topics[c]||topics.mixed)
 function localize(root){
  if(lang==='en'||!root)return
  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
@@ -130,14 +122,11 @@ function initLanguage(){
  document.documentElement.lang=lang
  $('language').value=lang
  $('language').onchange=e=>{localStorage.language=e.target.value;location.reload()}
- $('category').innerHTML=Object.keys(topics).map(k=>'<option value="'+k+'">'+topic(k)+'</option>').join('')
- $('category').value=Object.hasOwn(topics,localStorage.topic)?localStorage.topic:'mixed'
- $('category').onchange=e=>localStorage.topic=e.target.value
  if(lang==='en')return
  const hi=lang==='hi'
  document.querySelector('h1').innerHTML=hi?'भारत का सबसे<br><span>चतुर राज्य कौन सा है?</span>':'भारतातील सर्वात<br><span>हुशार राज्य कोणते?</span>'
  document.querySelector('.intro p').textContent=hi?'अपने राज्य के लिए खेलें। पाँच सवालों के जवाब दें और राष्ट्रीय रैंकिंग में आगे बढ़ें।':'आपल्या राज्यासाठी खेळा. पाच प्रश्नांची उत्तरे द्या आणि राष्ट्रीय क्रमवारीत पुढे जा.'
- $('help').onclick=()=>modal(t('How to play'),'<p>'+(hi?'राज्य और विषय चुनें। लाइव मैच में उसी विषय का दूसरा खिलाड़ी मिलेगा। हर प्रश्न के लिए 15 सेकंड हैं। सही उत्तर पर 100 अंक और तेज़ी के लिए 50 तक अतिरिक्त अंक मिलते हैं। सिर्फ़ लाइव मैच से राज्य की रेटिंग बदलती है।':'राज्य आणि विषय निवडा. थेट सामन्यात त्याच विषयाचा प्रतिस्पर्धी मिळेल. प्रत्येक प्रश्नासाठी 15 सेकंद मिळतात. बरोबर उत्तराला 100 गुण आणि वेगासाठी 50 पर्यंत जादा गुण मिळतात. फक्त थेट सामन्याने राज्याचे गुणांकन बदलते.')+'</p>')
+ $('help').onclick=()=>modal(t('How to play'),'<p>'+(hi?'अपना राज्य चुनें। लाइव मैच में दूसरे राज्य के खिलाड़ी से मुकाबला करें। हर प्रश्न के लिए 15 सेकंड हैं। सही उत्तर पर 100 अंक और तेज़ी के लिए 50 तक अतिरिक्त अंक मिलते हैं। सिर्फ़ लाइव मैच से राज्य की रेटिंग बदलती है।':'तुमचे राज्य निवडा. थेट सामन्यात दुसऱ्या राज्यातील खेळाडूशी स्पर्धा करा. प्रत्येक प्रश्नासाठी 15 सेकंद मिळतात. बरोबर उत्तराला 100 गुण आणि वेगासाठी 50 पर्यंत जादा गुण मिळतात. फक्त थेट सामन्याने राज्याचे गुणांकन बदलते.')+'</p>')
  localize(document.body)
 }
 function regionLabels(data){

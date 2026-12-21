@@ -43,8 +43,8 @@ module.exports=function profiles(db){
    streak=r.won?streak+1:0
    longest=Math.max(longest,streak)
   }
-  const history=db.prepare('SELECT kind,category,region,opponent,rival,score,other,correct,played FROM result WHERE token=? ORDER BY id DESC LIMIT 8').all(key)
-  const extra=db.prepare("SELECT count(DISTINCT category) topics,total(kind='Friend') friends,total(kind='Live' AND score>other) rankedWins FROM result WHERE token=?").get(key)
+  const history=db.prepare('SELECT kind,region,opponent,rival,score,other,correct,played FROM result WHERE token=? ORDER BY id DESC LIMIT 8').all(key)
+  const extra=db.prepare("SELECT total(kind='Friend') friends,total(kind='Live' AND score>other) rankedWins FROM result WHERE token=?").get(key)
   const cups=db.prepare('SELECT count(*) n FROM entry WHERE token=? AND score IS NOT NULL').get(key).n
   return {...lookup.get(key),...stats,...extra,cups,streak,longest,history}
  }

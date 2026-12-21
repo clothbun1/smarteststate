@@ -62,7 +62,7 @@ function host(p){
  rooms.set(code,p)
  p.room=code
  p.expiry=setTimeout(()=>{detach(p);send(p,'expired')},600000)
- send(p,'room',{code,category:p.category})
+ send(p,'room',{code})
 }
 function match(a,b,kind=b?'Live':'Practice',deck){
  const solo=kind==='Cup'
@@ -70,7 +70,7 @@ function match(a,b,kind=b?'Live':'Practice',deck){
  const ranked=kind==='Live'
  for(const p of [a,b].filter(Boolean))p.identity=profiles.identity(p.key)
  const players=[a,b||{id:null,recent:[]}]
- const questions=deck||quiz(new Set(players.flatMap(p=>p.recent)),a.category)
+ const questions=deck||quiz(new Set(players.flatMap(p=>p.recent)),players)
  let index=0,timer,botTimer,start,phase
  const both=fn=>players.forEach((p,i)=>fn(p,players[1-i],i))
  function finish(leaver){
@@ -99,7 +99,7 @@ function match(a,b,kind=b?'Live':'Practice',deck){
    p.game=null
    const replay=!!(complete&&b&&!leaver)
    if(replay)p.rival=o
-   send(p,'end',{sponsor:solo?p.sponsor:campaigns.active('result'),kind,category:p.category,replay,score:p.score,other:o.score,correct:p.correct,delta:p.delta,aborted:!complete})
+   send(p,'end',{sponsor:solo?p.sponsor:campaigns.active('result'),kind,replay,score:p.score,other:o.score,correct:p.correct,delta:p.delta,aborted:!complete})
   })
  }
  function next(){
@@ -110,7 +110,7 @@ function match(a,b,kind=b?'Live':'Practice',deck){
    p.choice=null
    p.recent=[...p.recent.slice(-14),question]
    const localized=questions[index][p.lang]||{question,options}
-   send(p,'round',{kind,category:p.category,identity:o.identity,...localized,number:index+1,duration,opponent:o.id,score:p.score,other:o.score})
+   send(p,'round',{kind,identity:o.identity,...localized,number:index+1,duration,opponent:o.id,score:p.score,other:o.score})
   })
   timer=setTimeout(reveal,duration)
   if(!b&&!solo)botTimer=setTimeout(()=>answer(players[1],Math.random()<.55?questions[index].key:Math.floor(Math.random()*4)),duration*(.18+Math.random()*.6))
@@ -181,7 +181,7 @@ sockets.on('connection',(p,req)=>{
   detach(p)
   p.id=m.id
   p.lang=['hi','mr'].includes(m.lang)?m.lang:'en'
-  p.category=quiz.categories.includes(m.category)?m.category:'mixed'
+  p.category='mixed'
   if(m.type==='cup'){
    const deck=cup.enter(p,m.day)
    if(!deck)return send(p,'standings',cup.standings(p.key,false))
@@ -198,7 +198,7 @@ sockets.on('connection',(p,req)=>{
    return match(o,p,'Friend')
   }
   if(m.type==='practice')return match(p)
-  const waiting=[...queue].filter(o=>o.category===p.category&&o.key!==p.key&&o.id!==p.id&&o.readyState===1)
+  const waiting=[...queue].filter(o=>o.key!==p.key&&o.id!==p.id&&o.readyState===1)
   const rival=waiting[Math.floor(Math.random()*waiting.length)]
   if(rival){queue.delete(rival);match(rival,p)}
   else{queue.add(p);send(p,'waiting')}

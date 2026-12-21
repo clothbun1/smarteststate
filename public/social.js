@@ -17,7 +17,7 @@ function showProfile(){
  <div class="between"><strong>All matches</strong><button id="shareStats">${icon('share-2')} Share stats</button></div>
  <div class="stats">${stats.map(([label,value])=>`<div><strong>${value}</strong>${label}</div>`).join('')}</div>
  <strong>Recent matches</strong>
- ${history.map(r=>`<div class="history"><span class="outcome ${r.score>r.other?'won':r.score<r.other?'lost':''}">${r.score>r.other?'W':r.score<r.other?'L':'D'}</span><div>${r.rival}<div class="muted">${t(r.kind)} · ${topic(r.category)} · ${new Date(r.played).toLocaleDateString('en-IN',{day:'numeric',month:'short'})} · ${r.correct}/5 correct</div></div><strong>${r.score} – ${r.other}</strong></div>`).join('')||'<p class="note">Play a match to see your results here.</p>'}
+ ${history.map(r=>`<div class="history"><span class="outcome ${r.score>r.other?'won':r.score<r.other?'lost':''}">${r.score>r.other?'W':r.score<r.other?'L':'D'}</span><div>${r.rival}<div class="muted">${t(r.kind)} · ${new Date(r.played).toLocaleDateString('en-IN',{day:'numeric',month:'short'})} · ${r.correct}/5 correct</div></div><strong>${r.score} – ${r.other}</strong></div>`).join('')||'<p class="note">Play a match to see your results here.</p>'}
  <p class="note">Includes practice, friends and rematches. Your guest profile is linked to this browser. Clearing cookies removes access.</p>`)
  $('edit').onclick=editProfile
  $('shareStats').onclick=()=>shareDialog('Share stats',`My SmartestState record across all modes: ${wins} wins in ${games} games · ${percent(correct,games*5)} accuracy · Best streak: ${longest}. Can you beat me?`)
@@ -89,7 +89,7 @@ function friends(code=''){
 function room(code){
  const url=location.origin+'/#join='+code
  const text='Play a five-question quiz with me on SmartestState!'
- screen(`<div class="card"><div class="mint">${regions[selected].name} · ${topic($('category').value)}</div><h2>${t('Waiting for your friend…')}</h2>
+ screen(`<div class="card"><div class="mint">${regions[selected].name}</div><h2>${t('Waiting for your friend…')}</h2>
  <p>Share this link or code with one friend. Stay here until they join. Your invitation expires in 10 minutes.</p>
  <strong class="roomCode">${code}</strong><div class="roomURL">${url}</div>
  ${shareTools(text,url,true)}<button id="cancel">Cancel invite</button></div>`)

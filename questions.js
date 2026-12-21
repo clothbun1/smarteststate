@@ -72,18 +72,58 @@ function maths(){
  const en=[q+' = ?',String(v),...shuffle([-1,1,-2,2,5,-5,10]).slice(0,3).map(x=>String(v+x))]
  return {en,hi:en,mr:en}
 }
-function quiz(recent,category='mixed'){
- const all=decks.filter(q=>category==='mixed'||q.category===category)
- const pool=shuffle(all.filter(q=>!recent.has(q.en[0])))
- const rounds=pool.concat(shuffle(all.filter(q=>recent.has(q.en[0])))).slice(0,5)
- while(rounds.length<5){
-  const q=maths()
-  if(!rounds.some(x=>x.en[0]===q.en[0]))rounds.push(q)
- }
- return rounds.map(q=>{
-  const order=shuffle([1,2,3,4])
-  const format=row=>({question:row[0],options:order.map(i=>row[i])})
-  return {...format(q.en),hi:format(q.hi),mr:format(q.mr),key:order.indexOf(1)}
- })
+// Keep the original order for questions that refer to specific option positions.
+const cds = require('./cds.json').map(item => ({
+ en: [item.question, ...item.choices],
+ category: item.category,
+ answer: item.answer,
+ fixed: [item.question, ...item.choices].some(text =>
+  /\([abcd]\)|\b(?:above|below|first two|last two|option [abcd])\b/i.test(text))
+}))
+const topicNames = {geography:'Geography', history:'History & culture', sports:'Sports', science:'Science & technology'}
+const reservoir = [...decks.map(q => ({...q, category: topicNames[q.category]})), ...cds]
+
+function formatRound(q) {
+ const order = q.fixed ? [1,2,3,4] : shuffle([1,2,3,4])
+ const format = row => ({question: row[0], options: order.map(i => row[i])})
+ const round = {...format(q.en), key: order.indexOf((q.answer ?? 0) + 1)}
+ if(q.hi && q.mr) Object.assign(round, {hi: format(q.hi), mr: format(q.mr)})
+ return round
 }
-module.exports=Object.assign(quiz,{categories,decks})
+
+// Prefer fresh prompts and varied topics. Never repeat a prompt within one match.
+function draw(source, recent) {
+ const pool = shuffle([...source])
+ const chosen = [], prompts = new Set(), topics = new Set()
+ for(const allowRecent of [false,true]) {
+  for(const allowSameTopic of [false,true]) {
+   for(const item of pool) {
+    const prompt = item.en[0]
+    if(prompts.has(prompt) || (!allowRecent && recent.has(prompt))) continue
+    if(!allowSameTopic && topics.has(item.category)) continue
+    prompts.add(prompt)
+    topics.add(item.category)
+    chosen.push(item)
+    if(chosen.length === 5) return chosen
+   }
+  }
+ }
+ return chosen
+}
+
+function quiz(recent, players = []) {
+ const translated = players.some(p => p.lang === 'hi' || p.lang === 'mr')
+ return draw(translated ? decks : reservoir, recent).map(formatRound)
+}
+
+// Daily Cup decks must be playable in every language with the same answer positions.
+function cupDeck(category) {
+ const pool = decks.filter(q => category === 'mixed' || q.category === category)
+ const rounds = draw(pool, new Set())
+ while(rounds.length < 5) {
+  const q = maths()
+  if(!rounds.some(x => x.en[0] === q.en[0])) rounds.push(q)
+ }
+ return rounds.map(formatRound)
+}
+module.exports=Object.assign(quiz,{categories,decks,reservoir,cupDeck,formatRound})

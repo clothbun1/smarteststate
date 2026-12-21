@@ -9,7 +9,7 @@ module.exports=function cup(db){
   let row=db.prepare('SELECT * FROM tournament WHERE day=?').get(day)
   if(!row){
    const category=quiz.categories[Math.floor(Date.parse(day)/86400000)%quiz.categories.length]
-   row={day,category,deck:JSON.stringify(quiz(new Set(),category))}
+   row={day,category,deck:JSON.stringify(quiz.cupDeck(category))}
    db.prepare('INSERT INTO tournament VALUES(?,?,?)').run(day,category,row.deck)
   }
   return row
@@ -27,13 +27,12 @@ module.exports=function cup(db){
  function standings(key,previous){
   const current=today()
   const day=previous?dayKey(Date.now()-86400000):current.day
-  const category=db.prepare('SELECT category FROM tournament WHERE day=?').get(day)?.category
   const rows=db.prepare(`WITH ranked AS (
    SELECT rank() OVER(ORDER BY score DESC,correct DESC) AS position,name,avatar,region,score,correct,entry.token=? AS mine
    FROM entry JOIN player USING(token) WHERE day=? AND score IS NOT NULL)
    SELECT * FROM ranked WHERE position<=20 OR mine ORDER BY position`).all(key,day)
   const used=!!db.prepare('SELECT 1 FROM entry WHERE day=? AND token=?').get(day,key)
-  return {day,category,rows,used,previous}
+  return {day,rows,used,previous}
  }
  return {enter,finish,standings}
 }

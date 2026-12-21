@@ -82,7 +82,7 @@ function screen(html){
 }
 function send(type,data={}){
  if(socket?.readyState!==1){modal('Reconnecting','<p>Please try again when you’re back online.</p>');return}
- socket.send(JSON.stringify({type,lang,category:$('category').value,...data}))
+ socket.send(JSON.stringify({type,lang,...data}))
 }
 function start(type){
  if(selected===null)return picker(()=>start(type))
@@ -94,10 +94,22 @@ function round(m){
  mode=m.kind
 
  opponent=m.identity?avatars[m.identity.avatar]+' '+m.identity.name+' · '+regions[m.opponent].name:t('Practice bot')
- screen(`<div class="matchtype">${t(mode==="Cup"?"Daily Cup":mode)} · ${topic(m.category)} · ${t(mode==="Live"?"Ranked":"Unranked")}</div><div class="score"><div class="mint">${regions[selected].name} · ${t("You")}<strong id="me">${m.score}</strong></div>VS<div>${opponent}<strong id="them">${m.other}</strong></div></div>
+ screen(`<div class="matchtype">${t(mode==="Cup"?"Daily Cup":mode)} · ${t(mode==="Live"?"Ranked":"Unranked")}</div><div class="score"><div class="mint">${regions[selected].name} · ${t("You")}<strong id="me">${m.score}</strong></div>VS<div>${opponent}<strong id="them">${m.other}</strong></div></div>
  <div class="card"><div class="between"><span>${lang==='en'?'Question '+m.number+' of 5':t('Question')+' '+m.number+'/5'}</span><span id="time"></span></div><div class="timer"><div id="bar"></div></div>
- <h2>${m.question}</h2><div class="answers">${m.options.map(x=>'<button class="choice">'+x+'</button>').join('')}</div>
+ <h2 id="prompt"></h2><div class="answers"></div>
  <div id="feedback" aria-live="polite"></div></div><button id="leave">Leave match</button>`)
+ $('prompt').textContent=m.question.replace(/ (?=(?:[1-9]\. [A-Z]|Statement II:|Select the correct answer))/g,'\n')
+ $('prompt').classList.toggle('long',m.question.length>120)
+ const answers=document.querySelector('.answers')
+ answers.classList.toggle('long',m.options.some(x=>x.length>50))
+ m.options.forEach((option,index)=>{
+  const button=document.createElement('button')
+  button.className='choice'
+  const label=document.createElement('span')
+  label.textContent='ABCD'[index]
+  button.append(label,document.createTextNode(option))
+  answers.append(button)
+ })
  if(mode==='Cup'){
   document.querySelector('.score').classList.add('solo')
   document.querySelector('.score').innerHTML='<div class="mint">'+t('Your score')+'<strong id="me">'+m.score+'</strong></div>'
@@ -130,7 +142,7 @@ function handle(m){
   render();break
  case 'home':$('profile').disabled=false;screen();break
  case 'waiting':
-  screen(`<div class="card"><div class="mint">${regions[selected].name}</div><div class="matchtype">${topic($('category').value)}</div><h2>${t('Finding an opponent…')}</h2><p>Waiting for a player from another state or union territory. You can switch to unranked practice anytime.</p><button id="bot" class="primary">Practice vs bot</button><button id="cancel">Cancel search</button></div>`)
+  screen(`<div class="card"><div class="mint">${regions[selected].name}</div><h2>${t('Finding an opponent…')}</h2><p>Waiting for a player from another state or union territory. You can switch to unranked practice anytime.</p><button id="bot" class="primary">Practice vs bot</button><button id="cancel">Cancel search</button></div>`)
   $('bot').onclick=()=>start('practice')
   $('cancel').onclick=()=>send('leave');break
  case 'round':round(m);break

@@ -4,8 +4,9 @@ const {DatabaseSync}=require('node:sqlite')
 const {execFileSync}=require('node:child_process')
 const {readFileSync}=require('node:fs')
 
+test.before(()=>execFileSync(process.execPath,['cloudflare/build.mjs']))
+
 test('Worker initializes empty D1 and preserves existing data on cold start',async()=>{
- execFileSync(process.execPath,['cloudflare/build.mjs'])
  const db=new DatabaseSync(':memory:')
  const DB={
   prepare(sql){
@@ -28,4 +29,55 @@ test('Worker initializes empty D1 and preserves existing data on cold start',asy
  await health(3)
  assert.equal(db.prepare('SELECT name FROM guest').get().name,'test player')
  db.close()
+})
+
+test('Worker pairs players in one queue and sends only the active prompt until reveal',async t=>{
+ const db=new DatabaseSync(':memory:')
+ t.after(()=>db.close())
+ const DB={
+  prepare(sql){
+   let args=[]
+   return {
+    bind(...values){args=values;return this},
+    first:()=>db.prepare(sql).get(...args),
+    all:()=>({results:db.prepare(sql).all(...args)}),
+    run:()=>({meta:db.prepare(sql).run(...args)})
+   }
+  },
+  batch:stmts=>stmts.map(stmt=>stmt.run())
+ }
+ const {default:worker}=await import('../dist/index.mjs?match')
+ const origin='https://example.org'
+ const fetch=async (path,options)=>worker.fetch(new Request(origin+path,options),{DB})
+ assert.equal((await fetch('/cds.json')).status,404)
+ assert.doesNotMatch(await (await fetch('/')).text(),/id="category"|cds-link/)
+ const post=async (key,type,params={})=>{
+  const res=await fetch('/api',{method:'POST',headers:{origin,'Content-Type':'application/json'},
+   body:JSON.stringify({key:key.repeat(32),type,lang:'en',...params})})
+  assert.equal(res.status,200)
+  const data=await res.json()
+  assert.doesNotMatch(JSON.stringify(data),/"category":|"played":\[.*?"mixed"/)
+  return data
+ }
+ const event=(data,type)=>data.events.find(e=>e.type===type)
+ for(const who of ['a','b','c','d'])await post(who,'init')
+ const {game}=await post('a','join',{id:0,category:'history'})
+ const second=event(await post('b','join',{id:1,category:'sports'}),'round')
+ const first=event(await post('a','poll',{game}),'round')
+ assert.equal(first.kind,'Live')
+ assert.equal(first.question,second.question)
+ assert.deepEqual(first.options,second.options)
+ assert(!('key' in first || 'deck' in first))
+ const deck=JSON.parse(db.prepare('SELECT data FROM arena WHERE id=?').get(game).data).deck
+ assert.equal(deck.length,5)
+ assert(deck.some(q=>require('../cds.json').some(row=>row.question===q.question)))
+ const choice=deck[0].key
+ assert(!event(await post('a','answer',{game,number:1,choice}),'reveal'))
+ const result=event(await post('b','answer',{game,number:1,choice}),'reveal')
+ assert.equal(result.key,choice)
+ assert(result.points>=100)
+ const room=await post('c','host',{id:3})
+ const translated=event(await post('d','friend',{id:4,code:room.game,lang:'hi'}),'round')
+ assert.match(translated.question,/[ऀ-ॿ]/)
+ assert.equal(translated.kind,'Friend')
 })

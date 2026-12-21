@@ -11,6 +11,7 @@ for(const entry of readdirSync('public',{recursive:true,withFileTypes:true})){
  if(type)assets['/'+path]=[type,read(existsSync(override)?override:file).toString('base64')]
 }
 const questions=read('questions.js','utf8').split('module.exports=')[0].replace("require('node:fs').readFileSync(__dirname+'/translations.txt','utf8')",JSON.stringify(read('translations.txt','utf8')))
+ .replace("require('./cds.json')", () => JSON.stringify(JSON.parse(read('cds.json','utf8'))))
 const launchSchema=read('drizzle/0000_launch.sql','utf8').split('--> statement-breakpoint').map(sql=>sql.trim()).filter(Boolean)
 if(!launchSchema.length||!launchSchema.every(sql=>/^CREATE (TABLE|INDEX) IF NOT EXISTS /i.test(sql)))throw Error('Launch schema must be additive and safe to repeat')
 mkdirSync('dist',{recursive:true})

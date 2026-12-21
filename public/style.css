@@ -153,11 +153,9 @@ dialog{padding:20px}
 }
 @media(max-width:375px){nav .status{display:none}.extras{gap:10px}.extras button{font-size:12px}}
 select{background:var(--panel);border:1px solid #334053;border-radius:10px;color:inherit;font:700 14px Jakarta,system-ui,sans-serif;padding:10px;cursor:pointer}
-.modes,.modes label{display:flex;align-items:center;gap:10px}
+.modes{display:flex;align-items:center;gap:10px}
 .modes{margin:20px auto 0;gap:24px}
-.modes button,.modes label{min-height:44px}
-.modes label{background:#11252b;color:var(--mint);border:1px solid #22504d;border-radius:12px;padding-left:14px}
-#category{border:none;color:inherit;background:transparent;padding-left:0}
+.modes button{min-height:44px}
 option{background:#11252b;color:white}
 #cup b{color:#ffcb60}
 #badges b{color:#baa7ff}
@@ -173,19 +171,15 @@ html:not(:lang(en)) :is(h2,.tag,.labels,.matchtype){letter-spacing:0}
 @media(max-width:760px){
 html:not(:lang(en)) .intro{width:100%}
 .modes{flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:12px}
-.modes label,.modes button{min-height:35px;font-size:13px}
-.modes select,#language{padding:6px 2px;font-size:12px}
+.modes button{min-height:35px;font-size:13px}
+#language{padding:6px 2px;font-size:12px}
 nav .status{display:none}
-.modes label{padding-left:7px;gap:5px}
-.modes label b{display:none}
 .modes button{gap:4px}
 .modes button b[data-icon]{width:15px}
 .hero{padding-top:20px}
 }
 @media(max-width:490px){
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px}
-.modes label{grid-column:1/-1;justify-content:center}
-#category{width:95%}
 #badges{white-space:nowrap}
 }
 #partnerSlot{margin-left:auto}
@@ -229,6 +223,14 @@ footer{gap:14px;flex-wrap:wrap}
 .modes .contactSponsor{font-size:13px;color:#b8c6dc;min-height:26px}
 
 .modes{flex-wrap:wrap}
-.cds-link{display:inline-flex;align-items:center;justify-content:center;min-height:36px;gap:6px;color:var(--mint);font-size:14px;font-weight:700;text-decoration:none}
-.cds-link:hover{text-decoration:underline}
-@media(max-width:540px){.cds-link{grid-column:1/-1;font-size:13px}}
+#prompt{white-space:pre-line;overflow-wrap:anywhere;display:block;line-height:1.4}
+#prompt.long{font-size:clamp(17px,2vw,21px);text-align:left;letter-spacing:0}
+.answers.long{grid-template-columns:1fr}
+.answers .choice{min-width:0;text-align:left;justify-content:flex-start;overflow-wrap:anywhere;line-height:1.45}
+.choice span{flex:none;display:grid;place-items:center;border-radius:8px;width:28px;height:28px;background:#ffffff12;color:var(--mint);font-size:13px}
+@media(max-width:540px){
+ #game{margin:18px auto}
+ #game .card{margin:14px 0;padding:16px 12px}
+ .answers{margin-top:18px;gap:8px}
+ .answers .choice{font-size:15px;padding:9px 10px}
+}

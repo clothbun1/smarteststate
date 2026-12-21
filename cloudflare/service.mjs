@@ -47,7 +47,8 @@ async function serve(db,m,key){
  const out=(delay=0)=>({events,game,delay})
  const profile=async()=>{
   const p=await get('SELECT name,avatar,stats FROM guest WHERE id=?',key)
-  emit('profile',{games:0,wins:0,draws:0,correct:0,best:null,average:null,streak:0,longest:0,perfect:0,topics:0,friends:0,rankedWins:0,cups:0,history:[],...JSON.parse(p.stats),name:p.name,avatar:p.avatar})
+  const {played,topics,history=[],...stats}=JSON.parse(p.stats)
+  emit('profile',{games:0,wins:0,draws:0,correct:0,best:null,average:null,streak:0,longest:0,perfect:0,friends:0,rankedWins:0,cups:0,history:history.map(({category,...item})=>item),...stats,name:p.name,avatar:p.avatar})
  }
  const board=async()=>{
   const data=await rows('SELECT * FROM ranking')
@@ -63,7 +64,7 @@ async function serve(db,m,key){
   let event=await get('SELECT * FROM daily WHERE day=?',date)
   if(!event&&date===day){
    const cat=categories[Math.floor(Date.parse(day)/86400000)%categories.length]
-   await run('INSERT OR IGNORE INTO daily VALUES(?,?,?)',day,cat,JSON.stringify(quiz(new Set(),cat)))
+   await run('INSERT OR IGNORE INTO daily VALUES(?,?,?)',day,cat,JSON.stringify(cupDeck(cat)))
    event=await get('SELECT * FROM daily WHERE day=?',day)
   }
   return event
@@ -73,7 +74,7 @@ async function serve(db,m,key){
   const event=await daily(date)
   const top=await rows(`WITH ranked AS (SELECT rank() OVER(ORDER BY score DESC,correct DESC) AS position,name,avatar,region,score,correct,guest.id=? AS mine FROM entry JOIN guest ON guest.id=entry.guest WHERE day=? AND score IS NOT NULL)
   SELECT * FROM ranked WHERE position<=20 OR mine ORDER BY mine DESC,position LIMIT 100`,key,date)
-  emit('standings',{previous,day:date,rows:top.sort((a,b)=>a.position-b.position),category:event?.category,sponsor:(await inventory(date)).cup,used:!!await get('SELECT 1 FROM entry WHERE day=? AND guest=?',date,key)})
+  emit('standings',{previous,day:date,rows:top.sort((a,b)=>a.position-b.position),sponsor:(await inventory(date)).cup,used:!!await get('SELECT 1 FROM entry WHERE day=? AND guest=?',date,key)})
  }
  if(m.type==='init'){
   await run('INSERT INTO guest(id,name,avatar,seen) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET seen=excluded.seen',key,'Player '+uid().slice(0,4).toUpperCase(),Math.floor(Math.random()*8),now)
@@ -111,8 +112,8 @@ async function serve(db,m,key){
   if(!person){emit('limit');return out()}
   if(game)await run("UPDATE arena SET status='closed',rev=rev+1 WHERE id=? AND (a=? OR b=?) AND status IN ('queue','host','done')",game,key,key)
   game=null
-  let category=categories.includes(m.category)?m.category:'mixed'
-  const human={id:m.id,identity:person}
+  let category='mixed'
+  const human={id:m.id,identity:person,lang:['hi','mr'].includes(m.lang)?m.lang:'en'}
   let kind='Live',status='play',deck
   if(m.type==='cup'){
    const event=await daily(day)
@@ -135,9 +136,9 @@ async function serve(db,m,key){
   }
   if(!game){
    game=uid().slice(0,status==='host'?10:32).toUpperCase()
-   const data={kind,day,people:[human,{id:null}],deck:deck||quiz(new Set(),category),n:0,since:now,scores:[0,0],correct:[0,0],answers:[null,null],points:[0,0],delta:[null,null],series:0}
+   const data={kind,day,people:[human,{id:null}],deck:deck||(status==='play'?quiz(new Set(),[human]):null),n:0,since:now,scores:[0,0],correct:[0,0],answers:[null,null],points:[0,0],delta:[null,null],series:0}
    await run('INSERT INTO arena VALUES(?,?,NULL,?,?,?,?,0,?)',game,key,m.id,category,status,now,JSON.stringify(data))
-   if(status==='host'||status==='queue'){emit(status==='host'?'room':'waiting',{code:game,category});return out(1100)}
+   if(status==='host'||status==='queue'){emit(status==='host'?'room':'waiting',{code:game});return out(1100)}
   }
  }
  if(!game){if(m.type==='leave')emit('home');return out()}
@@ -175,10 +176,18 @@ async function serve(db,m,key){
    }
    return out(1100)
   }
+  // Both language choices are known only after pairing. Commit one shared draw
+  // under the arena revision before either player can see the first question.
+  if(status==='play'&&!d.deck){
+   d.deck=quiz(new Set(),people)
+   d.since=now
+   await run('UPDATE arena SET rev=rev+1,data=?,changed=? WHERE id=? AND rev=?',JSON.stringify(d),now,game,rev)
+   continue
+  }
   if(status==='done'){
    if(m.type==='rematch'&&b&&d.wants!==i){
     if(d.wants===j){
-     Object.assign(d,{kind:'Rematch',answers:[null,null],scores:[0,0],correct:[0,0],points:[0,0],delta:[null,null],n:0,series:d.series+1,since:now,wants:null,finished:false,deck:quiz(new Set(d.deck.map(q=>q.question)),category)})
+     Object.assign(d,{kind:'Rematch',answers:[null,null],scores:[0,0],correct:[0,0],points:[0,0],delta:[null,null],n:0,series:d.series+1,since:now,wants:null,finished:false,deck:quiz(new Set(d.deck.map(q=>q.question)),people)})
      status='play'
     }else d.wants=i
     const changed=await run('UPDATE arena SET status=?,rev=rev+1,data=?,changed=? WHERE id=? AND rev=?',status,JSON.stringify(d),now,game,rev)
@@ -189,7 +198,7 @@ async function serve(db,m,key){
    if(m.last!==tag){
     await profile();await board()
     const ads=await inventory(kind==='Cup'?d.day:day)
-    emit('end',{tag,kind,category,score:scores[i],other:scores[j],correct:correct[i],delta:d.delta[i],replay:!!b,sponsor:kind==='Cup'?ads.cup:ads.result})
+    emit('end',{tag,kind,score:scores[i],other:scores[j],correct:correct[i],delta:d.delta[i],replay:!!b,sponsor:kind==='Cup'?ads.cup:ads.result})
    }
    if(d.wants===i||d.wants===j)emit(d.wants===i?'requested':'offer')
    if(!b)game=null
@@ -237,8 +246,7 @@ async function serve(db,m,key){
      s.games++;s.wins+=win;s.draws+=Number(scores[0]===scores[1]);s.correct+=correct[k];s.total+=scores[k]
      s.average=Math.round(s.total/s.games);s.best=Math.max(s.best,scores[k]);s.perfect+=Number(correct[k]===5)
      s.streak=win?s.streak+1:0;s.longest=Math.max(s.longest,s.streak);s.friends+=Number(kind==='Friend');s.rankedWins+=Number(kind==='Live'&&win)
-     s.played=[...new Set([...(s.played||[]),category])];s.topics=s.played.length
-     s.history=[{kind,category,region:people[k].id,opponent:op.id,rival:op.identity?.name||'Practice bot',score:scores[k],other:scores[1-k],correct:correct[k],played:now},...(s.history||[])].slice(0,8)
+     s.history=[{kind,region:people[k].id,opponent:op.id,rival:op.identity?.name||'Practice bot',score:scores[k],other:scores[1-k],correct:correct[k],played:now},...(s.history||[])].slice(0,8)
      batch.push(sql('UPDATE guest SET stats=? WHERE id=? AND '+guard,JSON.stringify(s),id,game,rev))
     }
    }
@@ -248,8 +256,9 @@ async function serve(db,m,key){
   }
   const tag=game+'-'+d.series+'-'+d.n
   if(m.last!==tag&&m.last!==tag+'r'){
-   const question=d.deck[d.n],local=['hi','mr'].includes(m.lang)?question[m.lang]:question
-   emit('round',{tag,kind,category,identity:people[j].identity,opponent:people[j].id,question:local.question,options:local.options,score:scores[i],other:scores[j],number:d.n+1,duration:Math.max(1,15000-(now-d.since))})
+   const question=d.deck[d.n],lang=people[i].lang ?? m.lang
+   const local=(['hi','mr'].includes(lang)&&question[lang])||question
+   emit('round',{tag,kind,identity:people[j].identity,opponent:people[j].id,question:local.question,options:local.options,score:scores[i],other:scores[j],number:d.n+1,duration:Math.max(1,15000-(now-d.since))})
   }
   if(status==='reveal'&&m.last!==tag+'r')emit('reveal',{tag:tag+'r',key:d.deck[d.n].key,choice:d.answers[i],score:scores[i],other:scores[j],points:d.points[i]})
   return out(status==='reveal'?Math.max(150,d.since+2350-now):b?700:Math.max(150,Math.min(d.since+(kind==='Practice'&&d.answers[1]===null?2000:15000)-now,15000)))

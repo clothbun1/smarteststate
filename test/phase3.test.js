@@ -13,7 +13,7 @@ test('every category and translation shares one answer key',()=>{
   assert.equal(new Set(row[lang].slice(1)).size,4)
  }
  for(const category of quiz.categories){
-  for(const q of quiz(new Set(),category)){
+  for(const q of quiz.cupDeck(category)){
    const original=quiz.decks.find(d=>d.en[0]===q.question)
    if(category==='math')assert.ok(!original)
    else{
@@ -49,7 +49,7 @@ test('Chrome: Hindi and Marathi competition and achievements',async t=>{
  const browser=await chromium.launch({channel:'chrome'})
  t.after(()=>browser.close())
  const errors=[]
- async function player(lang,id,category){
+ async function player(lang,id){
   const page=await browser.newPage({viewport:{width:390,height:844}})
   page.setDefaultTimeout(5000)
   page.on('pageerror',e=>errors.push(e.message))
@@ -57,18 +57,14 @@ test('Chrome: Hindi and Marathi competition and achievements',async t=>{
   await page.waitForSelector('.region')
   await page.selectOption('#language',lang)
   await page.waitForSelector('html[lang="'+lang+'"] .region')
-  await page.selectOption('#category',category)
+  assert.equal(await page.locator('#category,.cds-link').count(),0)
   await page.click('#select')
   await page.click('[data-id="'+id+'"]')
   assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
   return page
  }
- const a=await player('hi',1,'sports'),b=await player('mr',2,'science')
+ const a=await player('hi',1),b=await player('mr',2)
  await a.click('#join');await b.click('#join')
- await b.waitForSelector('#cancel')
- await b.click('#cancel')
- await b.selectOption('#category','sports')
- await b.click('#join')
  for(let n=1;n<=5;n++){
   await Promise.all([a,b].map(p=>p.getByText('प्रश्न '+n+'/5').waitFor()))
   assert.notEqual(await a.innerText('.card h2'),await b.innerText('.card h2'))

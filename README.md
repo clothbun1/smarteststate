@@ -20,7 +20,7 @@ Run `npm test` with Google Chrome installed. Browser tests use port 39843 and a 
 
 - A guest chooses a region, remembered locally in that browser. Online counts connected tabs.
 - Each player gets 15 seconds per question. Correct answers earn 100 points plus a linear speed bonus up to 50, timed on the server. The server sends correct answers only when the round closes.
-- The server draws five questions from the English bank in questions.js. Each entry has the prompt, correct answer and three distractors separated by pipes. Choices are shuffled before transmission.
+- The server draws five questions per match.
 - Only completed random live games count toward state rankings. Ratings start at 1500 and use Elo with K of 32 and a divisor of 400. Accuracy is correct answers divided by all questions, including timeouts. Regions without games appear below ranked teams.
 
 ## Hosting
@@ -42,11 +42,13 @@ Map geometry was simplified from [COVID19India’s India TopoJSON](https://githu
 
 ## Phase 3
 
-English, Hindi and Marathi share answer positions. The selector remembers the language and category on this device. Region search supports names in all three languages. Some secondary account messages and sharing templates are still in English.
+English, Hindi and Marathi share answer positions. The selector remembers the language on this device. Region search supports names in all three languages. Some secondary account messages and sharing templates are still in English.
 
-The mixed deck contains the original 50 questions. Geography, history and culture, sports and science select subsets, so shorter categories can repeat questions. Maths generates arithmetic rounds. Add a matching line to translations.txt when editing questions.js. Each line has Hindi and Marathi prompts, then four options in the English source order. Separate Hindi and Marathi variants with a slash. Numeric options and chemical symbols can use the English defaults.
+English live, friend, rematch and bot games draw from the original 50 questions plus the 1,338 English entries in `cds.json`. Keep the bank outside `public/`. Each entry stores four choices and a zero-based answer index. The server shuffles answer positions except where the text refers to their order. It prioritizes fresh prompts and distinct topics. Topic labels are internal. A match involving Hindi or Marathi uses only questions with translations. The Daily Cup uses the same multilingual deck for everyone on each date.
 
-Live matchmaking requires the same category and different regions. State ratings still combine all live categories. Friends use the host’s category and rematches retain it. The eight achievement counters are derived from saved results and completed tournament entries. Perfect games and win streaks include practice.
+Add a matching line to translations.txt when editing questions.js. Each line has Hindi and Marathi prompts, then four options in the English source order. Separate Hindi and Marathi variants with a slash. Numeric options and chemical symbols can use the English defaults.
+
+Live matchmaking pairs players from different regions in one queue. The eight achievement counters are derived from saved results and completed tournament entries. Perfect games and win streaks include practice.
 
 The Daily Cup rotates through the six categories. Opening the tournament shows today’s or yesterday’s top 20 positions plus your own. Refresh by selecting Today. The server stores a single deck per Indian calendar day and reserves one entry per guest profile at the start. Leaving consumes the attempt. A game started before midnight can finish on the prior day’s board. Points determine placement, correct answers break score ties, and exact ties share a rank. Cup entries are separate from head-to-head stats and state Elo. Guest cookies do not prevent multiple profiles per person.
 
