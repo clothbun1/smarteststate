@@ -227,3 +227,8 @@ footer{gap:14px;flex-wrap:wrap}
 #partnerSlot:not(:empty){margin-top:10px}
 }
 .modes .contactSponsor{font-size:13px;color:#b8c6dc;min-height:26px}
+
+.modes{flex-wrap:wrap}
+.cds-link{display:inline-flex;align-items:center;justify-content:center;min-height:36px;gap:6px;color:var(--mint);font-size:14px;font-weight:700;text-decoration:none}
+.cds-link:hover{text-decoration:underline}
+@media(max-width:540px){.cds-link{grid-column:1/-1;font-size:13px}}
