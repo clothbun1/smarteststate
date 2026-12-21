@@ -4,8 +4,8 @@
 
 Connect this repository to **Cloudflare Workers** with the repository root as the build directory. Use Node.js 24. The Worker serves the frontend and the multiplayer API from the same origin.
 
-1. Create a Cloudflare D1 database named `smarteststate`. Replace the all-zero database ID in `wrangler.jsonc` with its ID and commit the change. Keep the binding named `DB`.
-2. Use `npm run build` for the build command. Set the deploy command to `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`. The deployment needs D1 and Worker access. The SQL migrations are in `drizzle/`.
+1. Keep the D1 binding named `DB` and the database name `smarteststate`. Wrangler 4.176.0 resolves the database by name or provisions it on first deploy. Leave `database_id` absent unless specifying a real database UUID. The build token needs D1 read/write and Worker deployment access.
+2. Set the build command to `npm run build` and deploy command to `npx wrangler deploy`. The first API or health request checks the schema and creates missing launch tables and indexes in a single batch. Existing rows are preserved. Apply future schema changes separately using `npx wrangler d1 migrations apply DB --remote` before deploying code that depends on them.
 3. Check `/health` for a successful database response, then connect the custom domain from the Worker settings.
 
 The Worker uses D1 and HTTP polling. The build combines shared assets from `public/`, browser overrides in `cloudflare/client/`, the multilingual quiz bank and `cloudflare/service.mjs`. The generated bundle is ignored by Git. For local Worker testing run `npx wrangler d1 migrations apply DB --local` and `npx wrangler dev`. Guest profiles are separate per origin. The local campaign CLI below manages only the local SQLite database. Hosted campaigns and enquiries use D1.

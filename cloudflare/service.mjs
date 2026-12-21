@@ -5,11 +5,22 @@ const hash=async str=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-
 const slots=['partner','banner','result','cup']
 const validText=(s,max)=>typeof s==='string'&&s.trim()&&s.length<=max&&!/[<>\x00-\x1f]/.test(s)
 const headers={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",'Cache-Control':'no-store'}
+// Boot an empty D1 after Wrangler provisions it. Do not cache an in-flight
+// request across Worker contexts. D1 batches are atomic and repeatable.
+let schemaReady=false
+async function ensureLaunchSchema(db){
+ if(schemaReady)return
+ const required=launchSchema.map(sql=>sql.split(/\s+/)[5])
+ const existing=await db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','index')").all()
+ const names=new Set(existing.results.map(row=>row.name))
+ if(required.some(name=>!names.has(name)))await db.batch(launchSchema.map(sql=>db.prepare(sql)))
+ schemaReady=true
+}
 export default {
  async fetch(req,env){
   const url=new URL(req.url)
   if(url.pathname==='/health'){
-   try{await env.DB.prepare('SELECT id FROM guest LIMIT 1').first();return Response.json({ok:true},{headers})}
+   try{await ensureLaunchSchema(env.DB);await env.DB.prepare('SELECT id FROM guest LIMIT 1').first();return Response.json({ok:true},{headers})}
    catch{return new Response('Unavailable',{status:503,headers})}
   }
   if(url.pathname!=='/api'){
@@ -20,7 +31,7 @@ export default {
   if(req.method!=='POST'||req.headers.get('origin')!==url.origin||!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>4096)return new Response('Forbidden',{status:403,headers})
   const m=await req.json().catch(()=>null)
   if(!m||typeof m.type!=='string'||typeof m.key!=='string'||!/^([a-f0-9]{32})$/.test(m.key)||JSON.stringify(m).length>3000)return new Response('Invalid input',{status:400,headers})
-  try{return Response.json(await serve(env.DB,m,await hash(m.key)),{headers})}
+  try{await ensureLaunchSchema(env.DB);return Response.json(await serve(env.DB,m,await hash(m.key)),{headers})}
   catch(e){console.error('Game request failed',e.name);return new Response('Retry',{status:503,headers})}
  }
 }
