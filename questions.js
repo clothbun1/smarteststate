@@ -1,0 +1,89 @@
+// Answer first, shuffled independently for each new match.
+const bank = `Which river flows through Varanasi?|Ganga|Yamuna|Narmada|Krishna
+Which state is home to Kaziranga National Park?|Assam|Bihar|Sikkim|Manipur
+What is the capital of Mizoram?|Aizawl|Kohima|Agartala|Shillong
+The Sun Temple at Konark is in which state?|Odisha|Gujarat|Telangana|Kerala
+Which city is known as the Pink City of India?|Jaipur|Udaipur|Jodhpur|Bhopal
+Which sea lies west of India?|Arabian Sea|Red Sea|Black Sea|Andaman Sea
+Where is the Gateway of India located?|Mumbai|Kolkata|Delhi|Chennai
+Which state surrounds the Gir National Park?|Gujarat|Haryana|Goa|Punjab
+Which river flows through Delhi?|Yamuna|Tapti|Godavari|Sutlej
+What is the capital of Meghalaya?|Shillong|Gangtok|Itanagar|Imphal
+Which city is home to the Charminar?|Hyderabad|Lucknow|Surat|Indore
+Which mountain range separates much of Kerala from Tamil Nadu?|Western Ghats|Eastern Ghats|Aravalli|Vindhya
+Which Indian state has the longest coastline?|Gujarat|Kerala|Goa|Maharashtra
+In which state is Hampi located?|Karnataka|Odisha|Bihar|Rajasthan
+The Rann of Kutch is best known for which landscape?|Salt marsh|Rainforest|Glacier|Coral reef
+Which dance form originated in Kerala?|Kathakali|Bhangra|Garba|Bihu
+Who wrote India’s national anthem?|Rabindranath Tagore|Bankim Chandra Chatterjee|Sarojini Naidu|Premchand
+Which festival is traditionally associated with Kerala’s harvest?|Onam|Bihu|Lohri|Holi
+The Ajanta Caves are in which state?|Maharashtra|Gujarat|Goa|Jharkhand
+Who founded the Maurya Empire?|Chandragupta Maurya|Ashoka|Harsha|Bindusara
+In which year did India become a republic?|1950|1947|1949|1952
+Who was India’s first President?|Rajendra Prasad|Jawaharlal Nehru|S. Radhakrishnan|Zakir Husain
+What did the Dandi March protest against?|Salt tax|Land tax|Tea tax|Income tax
+Which ruler commissioned the Taj Mahal?|Shah Jahan|Akbar|Humayun|Babur
+How many spokes are in the Ashoka Chakra?|24|20|26|28
+Who chaired the Drafting Committee of the Indian Constitution?|B. R. Ambedkar|Mahatma Gandhi|Rajendra Prasad|Sardar Patel
+What is the upper house of India’s Parliament called?|Rajya Sabha|Lok Sabha|Gram Sabha|Vidhan Sabha
+Which instrument was Ravi Shankar famous for playing?|Sitar|Tabla|Flute|Violin
+Which Indian city hosted the 2010 Commonwealth Games?|Delhi|Pune|Chennai|Mumbai
+Which sport is associated with the Ranji Trophy?|Cricket|Tennis|Football|Hockey
+In which event did Neeraj Chopra win Olympic gold in Tokyo?|Javelin throw|Discus throw|Shot put|Long jump
+How many legal balls make up a standard cricket over?|6|5|7|8
+How many squares are on a chessboard?|64|32|48|81
+Which sport does P. V. Sindhu play?|Badminton|Tennis|Squash|Archery
+Who captained India to the 1983 Cricket World Cup title?|Kapil Dev|Sunil Gavaskar|Ravi Shastri|Mohinder Amarnath
+In kabaddi, how many players per team start on the court?|7|6|8|9
+Which planet is closest to the Sun?|Mercury|Venus|Mars|Earth
+Which organ produces insulin?|Pancreas|Liver|Heart|Kidney
+What is the chemical symbol for gold?|Au|Ag|Fe|Cu
+Which gas makes up most of Earth’s atmosphere?|Nitrogen|Oxygen|Hydrogen|Carbon dioxide
+What is the SI unit of electric current?|Ampere|Volt|Watt|Ohm
+What is the largest ocean on Earth?|Pacific|Atlantic|Indian|Arctic
+Which vitamin does skin produce in sunlight?|Vitamin D|Vitamin A|Vitamin K|Vitamin B12
+Which part of a plant mainly absorbs water from soil?|Roots|Leaves|Flowers|Fruit
+Which is the smallest prime number?|2|1|0|3
+Which planet has the Great Red Spot?|Jupiter|Mars|Venus|Neptune
+What was India’s first satellite called?|Aryabhata|Rohini|Bhaskara|INSAT-1A
+Which celestial body did Chandrayaan-3 land on?|Moon|Mars|Venus|Mercury
+Which is the hardest naturally occurring mineral?|Diamond|Quartz|Topaz|Ruby
+What is the main ingredient in traditional dhokla made from chana dal?|Split chickpeas|Peanuts|Millet|Potatoes`.split('\n').map(s=>s.split('|'))
+function shuffle(items){
+ for(let i=items.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1))
+  ;[items[i],items[j]]=[items[j],items[i]]
+ }
+ return items
+}
+const translations=require('node:fs').readFileSync(__dirname+'/translations.txt','utf8').trim().split('\n').map(line=>line.split('|'))
+const categories=['mixed','geography','history','sports','science','math']
+const decks=bank.map((en,i)=>{
+ const [hi,mr,...options]=translations[i]
+ const localized=(question,n)=>[question,...en.slice(1).map((s,j)=>{
+  const words=options[j]?.split('/')
+  return words?.[n]||words?.[0]||s
+ })]
+ return {en,hi:localized(hi,0),mr:localized(mr,1),category:categories[i<15?1:i<28?2:i<36?3:i===49?2:4]}
+})
+function maths(){
+ const a=10+Math.floor(Math.random()*80),b=2+Math.floor(Math.random()*10)
+ const [q,v]=shuffle([[`${a} + ${b}`,a+b],[`${a} × ${b}`,a*b],[`${a*b} ÷ ${b}`,a],[`${a+b} − ${b}`,a]])[0]
+ const en=[q+' = ?',String(v),...shuffle([-1,1,-2,2,5,-5,10]).slice(0,3).map(x=>String(v+x))]
+ return {en,hi:en,mr:en}
+}
+function quiz(recent,category='mixed'){
+ const all=decks.filter(q=>category==='mixed'||q.category===category)
+ const pool=shuffle(all.filter(q=>!recent.has(q.en[0])))
+ const rounds=pool.concat(shuffle(all.filter(q=>recent.has(q.en[0])))).slice(0,5)
+ while(rounds.length<5){
+  const q=maths()
+  if(!rounds.some(x=>x.en[0]===q.en[0]))rounds.push(q)
+ }
+ return rounds.map(q=>{
+  const order=shuffle([1,2,3,4])
+  const format=row=>({question:row[0],options:order.map(i=>row[i])})
+  return {...format(q.en),hi:format(q.hi),mr:format(q.mr),key:order.indexOf(1)}
+ })
+}
+module.exports=Object.assign(quiz,{categories,decks})
