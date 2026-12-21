@@ -45,7 +45,7 @@ function modal(title,html){
 }
 $('close').onclick=()=>$('modal').close()
 $('help').onclick=()=>modal('How to play',`
-<p><strong>1 · Pick your team</strong><br>Choose one of India’s 28 states or 8 union territories. Play live pairs you with someone representing a different region.</p>
+<p><strong>1 · Pick your team</strong><br>Choose one of India’s 28 states or 8 union territories. Play live searches for someone representing another region for up to five seconds. If nobody joins, unranked practice starts with a computer opponent.</p>
 <p><strong>2 · Race the clock</strong><br>Both players get the same five questions. Each round lasts 15 seconds. A correct answer earns 100 points plus up to 50 for speed. A miss scores zero.</p>
 <p><strong>3 · Climb the rankings</strong><br>Highest score wins. Each completed live match updates both regions’ Elo ratings based on the result and opponent strength. A draw can also change ratings. Equal ratings share a rank.</p>
 <p>Practice against a bot anytime. Friend games, rematches and practice count toward personal stats only. Unfinished games don’t count.</p>`)
@@ -86,6 +86,7 @@ function send(type,data={}){
 }
 function start(type){
  if(selected===null)return picker(()=>start(type))
+ if(type==='join'&&socket?.readyState===1)showSearch()
  send(type,{id:selected})
 }
 function round(m){
@@ -93,7 +94,7 @@ function round(m){
  $('profile').disabled=true
  mode=m.kind
 
- opponent=m.identity?avatars[m.identity.avatar]+' '+m.identity.name+' · '+regions[m.opponent].name:t('Practice bot')
+ opponent=opponentLabel(m)
  screen(`<div class="matchtype">${t(mode==="Cup"?"Daily Cup":mode)} · ${t(mode==="Live"?"Ranked":"Unranked")}</div><div class="score"><div class="mint">${regions[selected].name} · ${t("You")}<strong id="me">${m.score}</strong></div>VS<div>${opponent}<strong id="them">${m.other}</strong></div></div>
  <div class="card"><div class="between"><span>${lang==='en'?'Question '+m.number+' of 5':t('Question')+' '+m.number+'/5'}</span><span id="time"></span></div><div class="timer"><div id="bar"></div></div>
  <h2 id="prompt"></h2><div class="answers"></div>
@@ -141,10 +142,7 @@ function handle(m){
   $('live').hidden=false
   render();break
  case 'home':$('profile').disabled=false;screen();break
- case 'waiting':
-  screen(`<div class="card"><div class="mint">${regions[selected].name}</div><h2>${t('Finding an opponent…')}</h2><p>Waiting for a player from another state or union territory. You can switch to unranked practice anytime.</p><button id="bot" class="primary">Practice vs bot</button><button id="cancel">Cancel search</button></div>`)
-  $('bot').onclick=()=>start('practice')
-  $('cancel').onclick=()=>send('leave');break
+ case 'waiting':showSearch(m.duration);break
  case 'round':round(m);break
  case 'reveal':
   clearInterval(timer)
@@ -171,6 +169,7 @@ function connect(){
  }
  async function call(m){
   if(m.type==='poll'&&!game)return
+  const sent=performance.now()
   const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...m,lang,key,game,last}),signal:AbortSignal.timeout(12000)})
   if(!response.ok)throw Error('Service unavailable')
   const data=await response.json()
@@ -179,7 +178,7 @@ function connect(){
   if(data.game!==game){game=data.game;last='';offered=''}
   for(const e of data.events){
    if(e.tag)last=e.tag
-   if(e.type==='limit'){modal('Please wait','<p>Try again in one minute.</p>');continue}
+   if(e.type==='limit'){if($('matchProgress'))handle({type:'home'});modal('Please wait','<p>Try again in one minute.</p>');continue}
    if(e.type==='offer'||e.type==='requested'){
     if(offered===e.type)continue
     offered=e.type
@@ -187,7 +186,11 @@ function connect(){
    if(e.type==='round')offered=''
    handle(e)
   }
-  if(data.delay||!game)schedule(data.delay)
+  if(data.delay||!game){
+   // Queue deadlines are server-relative. Account for time spent in transit.
+   const delay=$('matchProgress')&&data.delay?Math.max(20,data.delay-(performance.now()-sent)/2):data.delay
+   schedule(delay)
+  }
  }
  function enqueue(m){
   chain=chain.then(()=>call(m)).catch(()=>{
@@ -195,6 +198,10 @@ function connect(){
    $('online').textContent='Reconnecting'
    $('online').parentNode.classList.add('offline')
    if(m.type==='enquire')leadResponse('limit')
+   if(m.type==='join'&&$('matchProgress')){
+    game=null;last='';handle({type:'home'})
+    modal('Connection lost','<p>Please try again when you’re back online.</p>')
+   }
    if(failures>=4){
     game=null;last='';screen();$('profile').disabled=false
     if(failures===4)modal('Connection lost','<p>Trying to reconnect. Please refresh if this persists.</p>')

@@ -48,7 +48,7 @@ English live, friend, rematch and bot games draw from the original 50 questions 
 
 Add a matching line to translations.txt when editing questions.js. Each line has Hindi and Marathi prompts, then four options in the English source order. Separate Hindi and Marathi variants with a slash. Numeric options and chemical symbols can use the English defaults.
 
-Live matchmaking pairs players from different regions in one queue. The eight achievement counters are derived from saved results and completed tournament entries. Perfect games and win streaks include practice.
+Play live searches a single queue for up to five seconds. If no eligible player from another region joins, the server starts an unranked practice game against a named computer opponent. The opponent has no region or guest account. Only the human’s personal practice history and stats can change. The retry button searches for a live player again. The eight achievement counters are derived from saved results and completed tournament entries. Perfect games and win streaks include practice.
 
 The Daily Cup rotates through the six categories. Opening the tournament shows today’s or yesterday’s top 20 positions plus your own. Refresh by selecting Today. The server stores a single deck per Indian calendar day and reserves one entry per guest profile at the start. Leaving consumes the attempt. A game started before midnight can finish on the prior day’s board. Points determine placement, correct answers break score ties, and exact ties share a rank. Cup entries are separate from head-to-head stats and state Elo. Guest cookies do not prevent multiple profiles per person.
 

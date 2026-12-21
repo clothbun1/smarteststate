@@ -2,6 +2,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const {DatabaseSync}=require('node:sqlite')
 const {WebSocketServer}=require('ws')
 const quiz=require('./questions')
+const {searchMs,computerOpponent}=require('./matchmaking')
 const regions=require('./public/regions.json')
 const db=new DatabaseSync(process.env.DB_FILE||'scores.sqlite')
 db.exec('CREATE TABLE IF NOT EXISTS region(id INTEGER PRIMARY KEY, rating INTEGER DEFAULT 1500, games INTEGER DEFAULT 0, wins INTEGER DEFAULT 0, correct INTEGER DEFAULT 0)')
@@ -44,6 +45,7 @@ function updateProfile(key){
 }
 function detach(p){
  queue.delete(p)
+ clearTimeout(p.searchTimeout)
  if(p.room){
   rooms.delete(p.room)
   clearTimeout(p.expiry)
@@ -64,12 +66,12 @@ function host(p){
  p.expiry=setTimeout(()=>{detach(p);send(p,'expired')},600000)
  send(p,'room',{code})
 }
-function match(a,b,kind=b?'Live':'Practice',deck){
+function match(a,b,kind=b?'Live':'Practice',deck,fromSearch=false){
  const solo=kind==='Cup'
  if(b)b.category=a.category
- const ranked=kind==='Live'
+ const ranked=kind==='Live'&&!!b&&a.key!==b.key&&a.id!==b.id
  for(const p of [a,b].filter(Boolean))p.identity=profiles.identity(p.key)
- const players=[a,b||{id:null,recent:[]}]
+ const players=[a,b||{...(fromSearch?computerOpponent():{id:null}),recent:[]}]
  const questions=deck||quiz(new Set(players.flatMap(p=>p.recent)),players)
  let index=0,timer,botTimer,start,phase
  const both=fn=>players.forEach((p,i)=>fn(p,players[1-i],i))
@@ -99,7 +101,7 @@ function match(a,b,kind=b?'Live':'Practice',deck){
    p.game=null
    const replay=!!(complete&&b&&!leaver)
    if(replay)p.rival=o
-   send(p,'end',{sponsor:solo?p.sponsor:campaigns.active('result'),kind,replay,score:p.score,other:o.score,correct:p.correct,delta:p.delta,aborted:!complete})
+   send(p,'end',{sponsor:solo?p.sponsor:campaigns.active('result'),kind,fromSearch,replay,score:p.score,other:o.score,correct:p.correct,delta:p.delta,aborted:!complete})
   })
  }
  function next(){
@@ -198,10 +200,15 @@ sockets.on('connection',(p,req)=>{
    return match(o,p,'Friend')
   }
   if(m.type==='practice')return match(p)
-  const waiting=[...queue].filter(o=>o.key!==p.key&&o.id!==p.id&&o.readyState===1)
+  const waiting=[...queue].filter(o=>o.searchUntil>Date.now()&&o.key!==p.key&&o.id!==p.id&&o.readyState===1)
   const rival=waiting[Math.floor(Math.random()*waiting.length)]
-  if(rival){queue.delete(rival);match(rival,p)}
-  else{queue.add(p);send(p,'waiting')}
+  if(rival){detach(rival);return match(rival,p)}
+  queue.add(p)
+  p.searchUntil=Date.now()+searchMs
+  p.searchTimeout=setTimeout(()=>{
+   if(queue.delete(p)&&p.readyState===1)match(p,null,'Practice',null,true)
+  },searchMs)
+  send(p,'waiting',{duration:searchMs})
  })
 })
 setInterval(()=>{for(const p of sockets.clients){if(!p.alive)p.terminate();else{p.alive=false;p.ping()}}},20000).unref()

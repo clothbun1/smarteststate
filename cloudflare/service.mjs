@@ -129,7 +129,7 @@ async function serve(db,m,key){
   }else status='queue'
   if(game||status==='queue'){
    const target=game?"id=? AND status='host' AND changed>?":"status='queue' AND category=? AND region<>? AND changed>?"
-   const params=game?[game,now-600000]:[category,m.id,now-12000]
+   const params=game?[game,now-600000]:[category,m.id,now-searchMs]
    const joined=await get(`UPDATE arena SET b=?,status='play',rev=rev+1,changed=?,data=json_set(data,'$.people[1]',json(?),'$.since',?) WHERE id=(SELECT id FROM arena WHERE a<>? AND ${target} ORDER BY changed LIMIT 1) RETURNING id`,key,now,JSON.stringify(human),now,key,...params)
    if(game&&!joined){game=null;emit('expired');return out()}
    game=joined?.id
@@ -138,7 +138,12 @@ async function serve(db,m,key){
    game=uid().slice(0,status==='host'?10:32).toUpperCase()
    const data={kind,day,people:[human,{id:null}],deck:deck||(status==='play'?quiz(new Set(),[human]):null),n:0,since:now,scores:[0,0],correct:[0,0],answers:[null,null],points:[0,0],delta:[null,null],series:0}
    await run('INSERT INTO arena VALUES(?,?,NULL,?,?,?,?,0,?)',game,key,m.id,category,status,now,JSON.stringify(data))
-   if(status==='host'||status==='queue'){emit(status==='host'?'room':'waiting',{code:game});return out(1100)}
+   if(status==='host'){emit('room',{code:game});return out(1100)}
+   if(status==='queue'){
+    const remaining=Math.max(0,now+searchMs-Date.now())
+    emit('waiting',{duration:remaining})
+    return out(Math.max(1,Math.min(850,remaining)))
+   }
   }
  }
  if(!game){if(m.type==='leave')emit('home');return out()}
@@ -164,17 +169,26 @@ async function serve(db,m,key){
   }
   if(status==='host'||status==='queue'){
    if(status==='host'&&now-row.changed>600000){game=null;emit('expired');return out()}
-   if(status==='queue'&&now-row.changed>3000){
-    const other=await get("SELECT id,a,rev FROM arena WHERE id<? AND status='queue' AND category=? AND a<>? AND region<>? AND changed>? LIMIT 1",game,category,a,row.region,now-12000)
+   if(status==='host')return out(1100)
+   // A queue row keeps its original timestamp. Polls must never extend the search.
+   const deadline=row.changed+searchMs
+   if(now>=deadline){
+    // Race a final real join or cancellation using the same revision. Only one wins.
+    people[1]=computerOpponent()
+    Object.assign(d,{kind:'Practice',fromSearch:true,deck:quiz(new Set(),people),since:now})
+    await run("UPDATE arena SET status='play',rev=rev+1,data=?,changed=? WHERE id=? AND status='queue' AND b IS NULL AND rev=?",JSON.stringify(d),now,game,rev)
+    continue
+   }
+   if(now-row.changed>1000){
+    const other=await get("SELECT id,a,rev FROM arena WHERE id<? AND status='queue' AND category=? AND a<>? AND region<>? AND changed>? LIMIT 1",game,category,a,row.region,now-searchMs)
     if(other){
      const pair=await db.batch([
       sql(`UPDATE arena SET b=?,status='play',rev=rev+1,changed=?,data=json_set(data,'$.people[1]',json(?),'$.since',?) WHERE id=? AND rev=? AND EXISTS(SELECT 1 FROM arena WHERE id=? AND rev=?)`,a,now,JSON.stringify(people[0]),now,other.id,other.rev,game,rev),
       sql("UPDATE arena SET status='redirect',data=?,rev=rev+1 WHERE id=? AND rev=? AND changes()=1",JSON.stringify({target:other.id}),game,rev)])
      if(pair[0].meta.changes){game=other.id;continue}
     }
-    await run('UPDATE arena SET changed=? WHERE id=? AND rev=?',now,game,rev)
    }
-   return out(1100)
+   return out(Math.max(1,Math.min(850,deadline-Date.now())))
   }
   // Both language choices are known only after pairing. Commit one shared draw
   // under the arena revision before either player can see the first question.
@@ -198,7 +212,7 @@ async function serve(db,m,key){
    if(m.last!==tag){
     await profile();await board()
     const ads=await inventory(kind==='Cup'?d.day:day)
-    emit('end',{tag,kind,score:scores[i],other:scores[j],correct:correct[i],delta:d.delta[i],replay:!!b,sponsor:kind==='Cup'?ads.cup:ads.result})
+    emit('end',{tag,kind,fromSearch:!!d.fromSearch,score:scores[i],other:scores[j],correct:correct[i],delta:d.delta[i],replay:!!b,sponsor:kind==='Cup'?ads.cup:ads.result})
    }
    if(d.wants===i||d.wants===j)emit(d.wants===i?'requested':'offer')
    if(!b)game=null
@@ -231,7 +245,9 @@ async function serve(db,m,key){
     batch.push(sql('UPDATE entry SET score=?,correct=? WHERE day=? AND guest=? AND '+guard,scores[0],correct[0],d.day,a,game,rev),
      sql("UPDATE guest SET stats=json_set(stats,'$.cups',coalesce(json_extract(stats,'$.cups'),0)+1) WHERE id=? AND "+guard,a,game,rev))
    }else if(finish){
-    if(kind==='Live'){
+    const ranked=kind==='Live'&&!!b&&a!==b&&people[0].id!==people[1].id&&
+     people.every(p=>Number.isInteger(p.id)&&!p.identity?.computer)
+    if(ranked){
      const ratings=await rows('SELECT id,rating FROM ranking WHERE id IN (?,?)',people[0].id,people[1].id)
      const [x,y]=people.map(p=>ratings.find(r=>r.id===p.id)?.rating??1500)
      const diff=Math.round(32*((scores[0]===scores[1]?0.5:Number(scores[0]>scores[1]))-1/(1+10**((y-x)/400))))
@@ -239,13 +255,13 @@ async function serve(db,m,key){
     }
     for(const k of b?[0,1]:[0]){
      const id=k?b:a,op=people[1-k],win=Number(scores[k]>scores[1-k])
-     if(kind==='Live')batch.push(sql(`INSERT INTO ranking SELECT ?,?,1,?,? WHERE ${guard} ON CONFLICT(id) DO UPDATE SET rating=rating+?,games=games+1,wins=wins+?,correct=correct+?`,people[k].id,1500+d.delta[k],win,correct[k],game,rev,d.delta[k],win,correct[k]))
+     if(ranked)batch.push(sql(`INSERT INTO ranking SELECT ?,?,1,?,? WHERE ${guard} ON CONFLICT(id) DO UPDATE SET rating=rating+?,games=games+1,wins=wins+?,correct=correct+?`,people[k].id,1500+d.delta[k],win,correct[k],game,rev,d.delta[k],win,correct[k]))
      const {stats}=await get('SELECT stats FROM guest WHERE id=?',id)
      const s=JSON.parse(stats)
      for(const field of ['games','wins','draws','correct','best','total','perfect','streak','longest','friends','rankedWins'])s[field]??=0
      s.games++;s.wins+=win;s.draws+=Number(scores[0]===scores[1]);s.correct+=correct[k];s.total+=scores[k]
      s.average=Math.round(s.total/s.games);s.best=Math.max(s.best,scores[k]);s.perfect+=Number(correct[k]===5)
-     s.streak=win?s.streak+1:0;s.longest=Math.max(s.longest,s.streak);s.friends+=Number(kind==='Friend');s.rankedWins+=Number(kind==='Live'&&win)
+     s.streak=win?s.streak+1:0;s.longest=Math.max(s.longest,s.streak);s.friends+=Number(kind==='Friend');s.rankedWins+=Number(ranked&&win)
      s.history=[{kind,region:people[k].id,opponent:op.id,rival:op.identity?.name||'Practice bot',score:scores[k],other:scores[1-k],correct:correct[k],played:now},...(s.history||[])].slice(0,8)
      batch.push(sql('UPDATE guest SET stats=? WHERE id=? AND '+guard,JSON.stringify(s),id,game,rev))
     }
