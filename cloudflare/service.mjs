@@ -4,7 +4,7 @@ const uid=()=>crypto.randomUUID().replaceAll('-','')
 const hash=async str=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str))),x=>x.toString(16).padStart(2,'0')).join('')
 const slots=['partner','banner','result','cup']
 const validText=(s,max)=>typeof s==='string'&&s.trim()&&s.length<=max&&!/[<>\x00-\x1f]/.test(s)
-const headers={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",'Cache-Control':'no-store'}
+const headers={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','Cross-Origin-Opener-Policy':'same-origin-allow-popups','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Content-Security-Policy':"default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' https://accounts.google.com/gsi/style 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",'Cache-Control':'no-store'}
 // Boot an empty D1 after Wrangler provisions it. Do not cache an in-flight
 // request across Worker contexts. D1 batches are atomic and repeatable.
 let schemaReady=false
@@ -31,11 +31,16 @@ export default {
   if(req.method!=='POST'||req.headers.get('origin')!==url.origin||!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>4096)return new Response('Forbidden',{status:403,headers})
   const m=await req.json().catch(()=>null)
   if(!m||typeof m.type!=='string'||typeof m.key!=='string'||!/^([a-f0-9]{32})$/.test(m.key)||JSON.stringify(m).length>3000)return new Response('Invalid input',{status:400,headers})
-  try{await ensureLaunchSchema(env.DB);return Response.json(await serve(env.DB,m,await hash(m.key)),{headers})}
+  try{
+   await ensureLaunchSchema(env.DB)
+   const guest=await hash(m.key)
+   if(['challenge','login','logout'].includes(m.type))return await authenticate(req,env.DB,m,guest,env.GOOGLE_CLIENT_ID)
+   return Response.json(await serve(env.DB,m,guest,()=>chatAccount(req,env.DB,guest),!!env.GOOGLE_CLIENT_ID),{headers})
+  }
   catch(e){console.error('Game request failed',e.name);return new Response('Retry',{status:503,headers})}
  }
 }
-async function serve(db,m,key){
+async function serve(db,m,key,account,configured){
  const now=Date.now(),day=dayKey(now)
  const sql=(q,...p)=>db.prepare(q).bind(...p)
  const get=(q,...p)=>sql(q,...p).first()
@@ -78,6 +83,7 @@ async function serve(db,m,key){
  }
  if(m.type==='init'){
   await run('INSERT INTO guest(id,name,avatar,seen) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET seen=excluded.seen',key,'Player '+uid().slice(0,4).toUpperCase(),Math.floor(Math.random()*8),now)
+  emit('auth',{configured,signedIn:!!await account()})
   await profile();await board();emit('campaigns',await inventory(day))
   if(Math.random()<.03)await run('DELETE FROM arena WHERE changed<?',now-86400000)
   return out()
@@ -112,7 +118,7 @@ async function serve(db,m,key){
   if(!person){emit('limit');return out()}
   if(game)await run("UPDATE arena SET status='closed',rev=rev+1 WHERE id=? AND (a=? OR b=?) AND status IN ('queue','intro','practiceOffer','host','done')",game,key,key)
   game=null
-  let category='mixed'
+  let category=topics.includes(m.topic)?m.topic:'mixed'
   const human={id:m.id,identity:person,lang:['hi','mr'].includes(m.lang)?m.lang:'en'}
   let kind='Live',status='play',deck
   if(m.type==='cup'){
@@ -136,7 +142,7 @@ async function serve(db,m,key){
   }
   if(!game){
    game=uid().slice(0,status==='host'?10:32).toUpperCase()
-   const data={kind,day,people:[human,{id:null}],deck:deck||(status==='play'?quiz(new Set(),[human]):null),n:0,since:now,scores:[0,0],correct:[0,0],answers:[null,null],points:[0,0],delta:[null,null],series:0}
+   const data={kind,day,people:[human,{id:null}],deck:deck||(status==='play'?quiz(new Set(),[human],category):null),n:0,since:now,scores:[0,0],correct:[0,0],answers:[null,null],points:[0,0],delta:[null,null],series:0}
    await run('INSERT INTO arena VALUES(?,?,NULL,?,?,?,?,0,?)',game,key,m.id,category,status,now,JSON.stringify(data))
    if(status==='host'){emit('room',{code:game});return out(1100)}
    if(status==='queue'){
@@ -175,7 +181,7 @@ async function serve(db,m,key){
    if(now>=deadline){
     // Race a final real join or cancellation using the same revision. Only one wins.
     people[1]=computerOpponent()
-    Object.assign(d,{kind:'Practice',fromSearch:true,deck:quiz(new Set(),people),since:now})
+    Object.assign(d,{kind:'Practice',fromSearch:true,deck:quiz(new Set(),people,category),since:now})
     await run("UPDATE arena SET status='play',rev=rev+1,data=?,changed=? WHERE id=? AND status='queue' AND b IS NULL AND rev=?",JSON.stringify(d),now,game,rev)
     continue
    }
@@ -202,15 +208,33 @@ async function serve(db,m,key){
   // Both language choices are known only after pairing. Commit one shared draw
   // under the arena revision before either player can see the first question.
   if(status==='play'&&!d.deck){
-   d.deck=quiz(new Set(),people)
+   d.deck=quiz(new Set(),people,category)
    d.since=now
    await run('UPDATE arena SET status=?,rev=rev+1,data=?,changed=? WHERE id=? AND rev=?',status,JSON.stringify(d),now,game,rev)
    continue
   }
   if(status==='done'){
+   // Only the two participants may read or post, and only on the result screen.
+   if(b&&configured&&now-(d.ended||row.changed)<600000){
+    const user=await account()
+    let warning=''
+    if(user&&m.type==='chat'&&m.series===d.series){
+     const messages=d.chat||=[]
+     if(!validText(m.text,200))warning='Use 1–200 characters without angle brackets.'
+     else if(messages.length>=60)warning='Chat limit reached.'
+     else if(messages.some(x=>x.side===i&&now-x.time<1500))warning='Please wait before sending again.'
+     else{
+      messages.push({side:i,text:m.text.trim(),time:now})
+      const saved=await run("UPDATE arena SET data=?,rev=rev+1 WHERE id=? AND rev=? AND status='done'",JSON.stringify(d),game,rev)
+      if(!saved.meta.changes)continue
+     }
+    }
+    emit('conversation',{series:d.series,signedIn:!!user,warning,messages:user?(d.chat||[]).map(x=>({mine:x.side===i,text:x.text})):[]})
+   }else if(b&&configured)emit('conversation',{expired:true})
+
    if(m.type==='rematch'&&b&&d.wants!==i){
     if(d.wants===j){
-     Object.assign(d,{kind:'Rematch',answers:[null,null],scores:[0,0],correct:[0,0],points:[0,0],delta:[null,null],n:0,series:d.series+1,since:now,wants:null,finished:false,deck:quiz(new Set(d.deck.map(q=>q.question)),people)})
+     Object.assign(d,{kind:'Rematch',chat:[],ended:null,answers:[null,null],scores:[0,0],correct:[0,0],points:[0,0],delta:[null,null],n:0,series:d.series+1,since:now,wants:null,finished:false,deck:quiz(new Set(d.deck.map(q=>q.question)),people,category)})
      status='play'
     }else d.wants=i
     const changed=await run('UPDATE arena SET status=?,rev=rev+1,data=?,changed=? WHERE id=? AND rev=?',status,JSON.stringify(d),now,game,rev)
@@ -231,7 +255,7 @@ async function serve(db,m,key){
   const q=d.deck[d.n]
   if(status==='reveal'&&now>=d.since+2350){
    dirty=true
-   if(d.n===4){finish=true;status='done';d.finished=true}
+   if(d.n===4){finish=true;status='done';d.finished=true;d.ended=now}
    else{status='play';d.n++;d.since=now;d.answers=[null,null];d.points=[0,0]}
   }else if(status==='play'){
    const elapsed=Math.max(0,now-d.since)
@@ -283,7 +307,8 @@ async function serve(db,m,key){
   if(m.last!==tag&&m.last!==tag+'r'){
    const question=d.deck[d.n],lang=people[i].lang ?? m.lang
    const local=(['hi','mr'].includes(lang)&&question[lang])||question
-   emit('round',{tag,kind,identity:people[j].identity,opponent:people[j].id,question:local.question,options:local.options,score:scores[i],other:scores[j],number:d.n+1,duration:Math.max(1,15000-(now-d.since))})
+   const drawing=question.outline&&mapRegions.find(r=>r.name===question.outline)
+   emit('round',{tag,kind,outline:drawing&&[drawing.box,drawing.d],capitalOf:question.capitalOf,identity:people[j].identity,opponent:people[j].id,question:local.question,options:local.options,score:scores[i],other:scores[j],number:d.n+1,duration:Math.max(1,15000-(now-d.since))})
   }
   if(status==='reveal'&&m.last!==tag+'r')emit('reveal',{tag:tag+'r',key:d.deck[d.n].key,choice:d.answers[i],score:scores[i],other:scores[j],points:d.points[i]})
   return out(status==='reveal'?Math.max(150,d.since+2350-now):b?700:Math.max(150,Math.min(d.since+(kind==='Practice'&&d.answers[1]===null?2000:15000)-now,15000)))

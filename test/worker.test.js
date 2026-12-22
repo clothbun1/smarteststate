@@ -31,7 +31,8 @@ test('Worker initializes empty D1 and preserves existing data on cold start',asy
  db.close()
 })
 
-async function workerFixture(t){
+async function workerFixture(t,clientId){
+ const cookies=new Map()
  const db=new DatabaseSync(':memory:')
  t.after(()=>db.close())
  const DB={
@@ -48,19 +49,21 @@ async function workerFixture(t){
  }
  const {default:worker}=await import('../dist/index.mjs?match='+encodeURIComponent(t.name))
  const origin='https://example.org'
- const fetch=async (path,options)=>worker.fetch(new Request(origin+path,options),{DB})
+ const fetch=async (path,options)=>worker.fetch(new Request(origin+path,options),{DB,GOOGLE_CLIENT_ID:clientId})
  for(const path of ['/cds.json','/pandey.json','/imported.js']) assert.equal((await fetch(path)).status,404)
  assert.doesNotMatch(await (await fetch('/')).text(),/id="category"|cds-link/)
  const post=async (key,type,params={})=>{
-  const res=await fetch('/api',{method:'POST',headers:{origin,'Content-Type':'application/json'},
+  const res=await fetch('/api',{method:'POST',headers:{origin,cookie:cookies.get(key)||'','Content-Type':'application/json'},
    body:JSON.stringify({key:key.repeat(32),type,lang:'en',...params})})
   assert.equal(res.status,200)
+  const cookie=res.headers.get('set-cookie')
+  if(cookie)cookies.set(key,cookie.split(';')[0])
   const data=await res.json()
   assert.doesNotMatch(JSON.stringify(data),/"category":|"played":\[.*?"mixed"/)
   return data
  }
  const event=(data,type)=>data.events.find(e=>e.type===type)
- return {event,post,db}
+ return {event,post,db,cookies}
 }
 
 test('Worker pairs players in one queue and sends only the active prompt until reveal',async t=>{
@@ -172,4 +175,68 @@ test('A fallback in progress at deployment moves directly to the first round',as
  assert.deepEqual(round.identity,data.people[1].identity)
  assert.equal(round.duration,15000)
  assert.equal(db.prepare('SELECT status FROM arena WHERE id=?').get(game).status,'play')
+})
+
+test('Topic decks draw five distinct prompts or outlines and preserve answer choices',()=>{
+ const quiz=require('../questions')
+ assert.equal(quiz.topics.length,9)
+ for(const topic of quiz.topics){
+  const rounds=quiz(new Set(),[],topic)
+  assert.equal(new Set(rounds.map(q=>q.outline||q.question)).size,5)
+  for(const q of rounds){
+   assert.equal(new Set(q.options).size,4)
+   assert.ok(q.options[q.key])
+   if(topic==='shapes')assert.equal(q.options[q.key],q.outline)
+   if(topic==='capitals')assert.ok(q.capitalOf)
+   if(topic==='cricket')assert.match(q.question,/cricket/i)
+  }
+ }
+})
+
+test('Worker matches only selected topic and shares the same unnamed outline',async t=>{
+ const {post,event}=await workerFixture(t)
+ for(const k of ['a','b','c'])await post(k,'init')
+ const {game}=await post('a','join',{topic:'shapes',id:0})
+ assert.ok(event(await post('b','join',{topic:'math',id:1}),'waiting'))
+ const other=event(await post('c','join',{topic:'shapes',id:2}),'round')
+ assert.equal(other.outline.length,2)
+ assert.match(other.outline[1],/^M/)
+ assert.deepEqual(other.outline,event(await post('a','poll',{game}),'round').outline)
+})
+
+test('Google nonce, audience, device session and chat membership are enforced',async t=>{
+ const clientId='test.apps.googleusercontent.com'
+ const {post,event,db,cookies}=await workerFixture(t,clientId)
+ const {generateKeyPair,exportJWK,SignJWT}=await import('jose')
+ const {privateKey,publicKey}=await generateKeyPair('RS256')
+ const jwk=await exportJWK(publicKey)
+ t.mock.method(globalThis,'fetch',async url=>{
+  assert.equal(String(url),'https://www.googleapis.com/oauth2/v3/certs')
+  return Response.json({keys:[{...jwk,kid:'test',alg:'RS256'}]})
+ })
+ for(const k of ['a','b','c'])await post(k,'init')
+ const {game}=await post('a','join',{id:0})
+ await post('b','join',{id:1})
+ for(const k of ['a','b','c']){
+  const {nonce}=await post(k,'challenge')
+  const sign=aud=>new SignJWT({nonce}).setProtectedHeader({alg:'RS256',kid:'test'})
+   .setAudience(aud).setIssuedAt().setExpirationTime('3m').setIssuer('https://accounts.google.com').setSubject(k).sign(privateKey)
+  assert.equal((await post(k,'login',{credential:await sign('wrong')})).signedIn,false)
+  const credential=await sign(clientId)
+  assert.equal((await post(k,'login',{credential})).signedIn,true)
+  assert.equal((await post(k,'login',{credential})).signedIn,false)
+ }
+ const chat={game,series:0,text:'Well played!'}
+ assert.ok(!event(await post('a','chat',chat),'conversation'))
+ db.prepare("UPDATE arena SET status='done',data=json_set(data,'$.finished',1,'$.ended',?) WHERE id=?").run(Date.now(),game)
+ const messages=async(k,type='poll',data=chat)=>event(await post(k,type,data),'conversation')?.messages
+ assert.deepEqual(await messages('a','chat'),[{mine:true,text:chat.text}])
+ assert.deepEqual(await messages('b'),[{mine:false,text:chat.text}])
+ assert.equal(await messages('c'),undefined)
+ assert.equal((await messages('a','chat')).length,1)
+ assert.equal((await messages('b','chat',{...chat,text:'<script>'})).length,1)
+ cookies.set('b',cookies.get('a'))
+ assert.deepEqual(await messages('b'),[])
+ await post('a','logout')
+ assert.deepEqual(await messages('a'),[])
 })

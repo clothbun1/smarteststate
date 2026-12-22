@@ -17,6 +17,6 @@ const questions=read('questions.js','utf8').split('module.exports=')[0].replace(
 const launchSchema=read('drizzle/0000_launch.sql','utf8').split('--> statement-breakpoint').map(sql=>sql.trim()).filter(Boolean)
 if(!launchSchema.length||!launchSchema.every(sql=>/^CREATE (TABLE|INDEX) IF NOT EXISTS /i.test(sql)))throw Error('Launch schema must be additive and safe to repeat')
 mkdirSync('dist',{recursive:true})
-writeFileSync('dist/index.mjs','const assets='+JSON.stringify(assets)+'\n'+matchmaking+questions+'\nconst launchSchema='+JSON.stringify(launchSchema)+'\n'+read('cloudflare/service.mjs','utf8'))
+writeFileSync('dist/index.mjs','const assets='+JSON.stringify(assets)+'\n'+"const mapRegions=JSON.parse(atob(assets['/regions.json'][1]))\n"+matchmaking+questions+'\nconst launchSchema='+JSON.stringify(launchSchema)+'\n'+read('cloudflare/auth.mjs','utf8')+'\n'+read('cloudflare/service.mjs','utf8'))
 const {default:worker}=await import('../dist/index.mjs')
 if(typeof worker.fetch!=='function')throw Error('Missing Worker fetch handler')

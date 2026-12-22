@@ -7,6 +7,8 @@
 <meta name="description" content="Represent your state or union territory in a five-question live quiz against another player in India. Follow the national rankings.">
 <link rel="icon" href="/logo.svg">
 <link rel="stylesheet" href="/style.css">
+<script src="/regional.js" defer></script>
+<script src="/topics.js" defer></script>
 <script src="/languages.js" defer></script>
 <script src="/partners.js" defer></script>
 <script src="/competition.js" defer></script>
@@ -18,10 +20,15 @@
 <body>
 <header><nav><a class="brand" href="/"><img src="/logo.svg" alt="">Smartest<span>State</span></a>
 <div class="status"><i></i><span id="online">Connecting</span></div>
-<select id="language" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select><button id="profile" aria-label="My profile and statistics"><b data-icon="user-round"></b>My profile</button></nav></header>
+<label class="locale"><b data-icon="globe"></b><select id="language" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select></label><button id="profile" aria-label="My profile and statistics"><b data-icon="user-round"></b>My profile</button></nav></header>
 <main>
 <div id="home">
 <div class="modes"><button id="cup"><b data-icon="trophy"></b>Daily Cup</button><button id="badges"><b data-icon="zap"></b>Achievements <span id="badgeCount"></span></button><div id="partnerSlot"></div></div>
+<div class="rail">
+<button id="prevTopic" aria-label="Previous topics" hidden><b data-icon="arrow-left"></b></button>
+<div id="topics" role="group" aria-label="Quiz topics"></div>
+<button id="nextTopic" aria-label="More topics" hidden><b data-icon="arrow-right"></b></button>
+</div>
 <section class="hero">
 <div class="intro">
 <div class="tag"><i class="flag"></i> ALL INDIA QUIZ BATTLE</div>

@@ -102,7 +102,7 @@ function results(m){
  const practiceAgain=m.kind==='Practice'&&!m.fromSearch
  const title=m.aborted?'Match interrupted':m.score===m.other?'It’s a draw!':m.score>m.other?'You won!':'You lost'
  screen(`<div class="card"><div class="mint">${region} vs ${opponent}</div><h2>${t(title)}</h2>
- <p>${m.aborted?'A player left. No ratings changed.':m.score+' – '+m.other+' '+t('points')+' · '+m.correct+'/5 '+t('correct')+'<br>'+(m.delta===null?t(m.fromSearch?'Simulated match':m.kind)+' · '+(lang==='en'?'No rating change':lang==='hi'?'रेटिंग नहीं बदली':'गुणांकन बदलले नाही'):region+' '+t('Rating')+' '+(m.delta>=0?'+':'')+m.delta)}</p>
+ <p>${m.aborted?'A player left. No ratings changed.':m.score+' – '+m.other+' '+t('points')+' · '+m.correct+'/5 '+t('correct')+'<br>'+(m.delta===null?t(m.fromSearch?'Simulated match':m.kind)+' · '+(!['hi','mr'].includes(lang)?'No rating change':lang==='hi'?'रेटिंग नहीं बदली':'गुणांकन बदलले नाही'):region+' '+t('Rating')+' '+(m.delta>=0?'+':'')+m.delta)}</p>
  <div id="replay" aria-live="polite"></div>
  <button class="${m.replay?'secondary':'primary'}" id="again">${practiceAgain?'Play again':'Find live opponent'}</button>
  ${m.aborted?'':'<button id="shareResult">'+icon('share-2')+' Share result</button>'}

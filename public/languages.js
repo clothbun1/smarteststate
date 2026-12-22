@@ -1,5 +1,5 @@
-const lang=['hi','mr'].includes(localStorage.language)?localStorage.language:'en'
-const strings=Object.fromEntries(`Delhi|दिल्ली|दिल्ली
+const lang=Object.hasOwn(locales,localStorage.language)?localStorage.language:'en'
+const strings=regionalHero[lang]?{}:Object.fromEntries(`Delhi|दिल्ली|दिल्ली
 Mumbai|मुंबई|मुंबई
 Kolkata|कोलकाता|कोलकाता
 Bengaluru|बेंगलुरु|बेंगळुरू
@@ -106,6 +106,8 @@ Save profile|प्रोफ़ाइल सहेजें|प्रोफा�
 Edit profile|प्रोफ़ाइल बदलें|प्रोफाइल बदला
 Display name|दिखने वाला नाम|दिसणारे नाव
 Choose an avatar|अवतार चुनें|अवतार निवडा`.split('\n').map(s=>{const [en,hi,mr]=s.split('|');return [en,lang==='hi'?hi:mr]}))
+const languageIndex=Object.keys(locales).indexOf(lang)
+for(const row of regionalRows)strings[row[0]]??=row[languageIndex]
 const t=s=>lang==='en'?s:Object.hasOwn(strings,s)?strings[s]:s
 function localize(root){
  if(lang==='en'||!root)return
@@ -120,9 +122,17 @@ function localize(root){
 }
 function initLanguage(){
  document.documentElement.lang=lang
+ $('language').replaceChildren(...Object.entries(locales).map(([code,label])=>new Option(label,code)))
  $('language').value=lang
  $('language').onchange=e=>{localStorage.language=e.target.value;location.reload()}
  if(lang==='en')return
+ if(regionalHero[lang]){
+  const [first,second,description]=regionalHero[lang]
+  document.querySelector('h1').innerHTML=first+'<br><span>'+second+'</span>'
+  document.querySelector('.intro p').textContent=description
+  localize(document.body)
+  return
+ }
  const hi=lang==='hi'
  document.querySelector('h1').innerHTML=hi?'भारत का सबसे<br><span>चतुर राज्य कौन सा है?</span>':'भारतातील सर्वात<br><span>हुशार राज्य कोणते?</span>'
  document.querySelector('.intro p').textContent=hi?'अपने राज्य के लिए खेलें। पाँच सवालों के जवाब दें और राष्ट्रीय रैंकिंग में आगे बढ़ें।':'आपल्या राज्यासाठी खेळा. पाच प्रश्नांची उत्तरे द्या आणि राष्ट्रीय क्रमवारीत पुढे जा.'
@@ -132,6 +142,6 @@ function regionLabels(data){
  const names='अंडमान और निकोबार द्वीपसमूह/अंदमान आणि निकोबार बेटे|आंध्र प्रदेश|अरुणाचल प्रदेश|असम/आसाम|बिहार|चंडीगढ़/चंदीगड|छत्तीसगढ़/छत्तीसगड|दादरा और नगर हवेली और दमन और दीव/दादरा आणि नगर हवेली आणि दमण आणि दीव|दिल्ली|गोवा|गुजरात|हरियाणा|हिमाचल प्रदेश|जम्मू और कश्मीर/जम्मू आणि काश्मीर|झारखंड|कर्नाटक|केरल/केरळ|लद्दाख/लडाख|लक्षद्वीप|मध्य प्रदेश|महाराष्ट्र|मणिपुर/मणिपूर|मेघालय|मिज़ोरम/मिझोराम|नागालैंड/नागालँड|ओडिशा|पुदुचेरी/पुदुच्चेरी|पंजाब|राजस्थान|सिक्किम|तमिलनाडु/तमिळनाडू|तेलंगाना/तेलंगणा|त्रिपुरा|उत्तर प्रदेश|उत्तराखंड|पश्चिम बंगाल'.split('|')
  return data.map((r,i)=>{
   const [hi,mr=hi]=names[i].split('/')
-  return {...r,name:lang==='en'?r.name:lang==='hi'?hi:mr,search:[r.name,hi,mr].join(' ').toLowerCase()}
+  return {...r,name:!['hi','mr'].includes(lang)?r.name:lang==='hi'?hi:mr,search:[r.name,hi,mr].join(' ').toLowerCase()}
  })
 }

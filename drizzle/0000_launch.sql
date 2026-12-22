@@ -19,3 +19,8 @@ CREATE TABLE IF NOT EXISTS enquiry (id INTEGER PRIMARY KEY,day TEXT,company TEXT
 CREATE TABLE IF NOT EXISTS campaign (id INTEGER PRIMARY KEY,slot TEXT,brand TEXT,headline TEXT,cta TEXT,url TEXT,start TEXT,end TEXT,fee INTEGER,paid INTEGER DEFAULT 0,paused INTEGER DEFAULT 0);
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS metrics (campaign INTEGER,day TEXT,viewer TEXT,metric TEXT, PRIMARY KEY(campaign,day,viewer,metric));
+
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS chat_nonce (guest TEXT PRIMARY KEY, nonce TEXT, expires INTEGER);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS chat_session (guest TEXT PRIMARY KEY, token TEXT, subject TEXT, expires INTEGER);

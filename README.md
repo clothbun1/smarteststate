@@ -75,3 +75,21 @@ Run these commands from the project directory with the same DB_FILE as the game.
 6. Use `npm run partners -- report` for totals or `npm run partners -- report 1` for the daily breakdown. Replace 1 with the booking ID.
 
 Views require at least half the placement visible for one continuous second in a visible tab. Views and clicks each count once per campaign, guest cookie and IST day. A visitor can click before the view threshold, so the click-to-view percentage can exceed 100%. The report also shows server-recorded cup starts and finishes attributed to the start day. Browser event counts are indicative and unaudited. Daily deduplication hashes are cleared on the next day's measurement. Enquiries are stored until removed. No payment gateway or third-party ad network is connected.
+
+### Google sign-in and result chat
+
+The deployed Cloudflare Worker reads the public `GOOGLE_CLIENT_ID` binding.
+Create a Web application in [Google Auth Platform](https://console.cloud.google.com/auth/clients).
+Register the exact HTTPS origin under Authorized JavaScript origins, without a path.
+Add each future custom domain separately. The Google Identity Services popup does
+not require a redirect URI or client secret. Set the public client ID using
+`npx wrangler secret put GOOGLE_CLIENT_ID` or set it as a Worker secret in
+Cloudflare. This keeps it across deployments. Until configured, sign-in and chat
+remain hidden. Use the Worker build for testing this feature. The standalone
+Node WebSocket development server supports guest play only.
+
+Two signed-in participants can exchange messages on a completed live or friend
+match for up to ten minutes. Rematches reset the conversation. The Google session
+does not transfer guest stats between devices. The Worker initializes the
+additional D1 tables on first use. Local Worker tests simulate Google's public
+key endpoint. Verify a real popup and two accounts after configuration.

@@ -13,16 +13,16 @@ function drawMap(){
  const pins=[[176,123,t('Delhi'),1],[93,332,t('Mumbai'),-1],[389,268,t('Kolkata'),1],[186,465,t('Bengaluru'),1]]
  $('map').innerHTML=`
  <defs>
- <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.25" fill="#48eabe"/></pattern>
- <pattern id="sky" width="46" height="46" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="#78b9cb" opacity=".22"/></pattern>
- <radialGradient id="halo"><stop stop-color="#4fffc5" stop-opacity=".7"/><stop offset="1" stop-color="#4fffc5" stop-opacity="0"/></radialGradient>
+ <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.25" fill="#ffc16b"/></pattern>
+ <pattern id="sky" width="46" height="46" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="#ffcf89" opacity=".22"/></pattern>
+ <radialGradient id="halo"><stop stop-color="#ffac42" stop-opacity=".7"/><stop offset="1" stop-color="#ffac42" stop-opacity="0"/></radialGradient>
  </defs>
  <rect x="-60" y="-64" width="680" height="650" fill="url(#sky)"/>
- ${regions.map((r,i)=>'<path d="'+r.d+'" fill="#123936" stroke="#398879" stroke-width="1"/><path d="'+r.d+'" fill="url(#dots)" opacity="'+(.48+i%6*.09)+'"/>').join('')}
- <path d="M93 332 Q32 145 176 123 Q359 58 389 268 Q378 452 186 465 Q98 464 93 332 M176 123 Q310 320 186 465" fill="none" stroke="#a0ffda" stroke-width="2" stroke-dasharray="7 7"/>
+ ${regions.map((r,i)=>'<path d="'+r.d+'" fill="#6a4029" stroke="#ca8654" stroke-width="1"/><path d="'+r.d+'" fill="url(#dots)" opacity="'+(.48+i%6*.09)+'"/>').join('')}
+ <path d="M93 332 Q32 145 176 123 Q359 58 389 268 Q378 452 186 465 Q98 464 93 332 M176 123 Q310 320 186 465" fill="none" stroke="#ffdaa0" stroke-width="2" stroke-dasharray="7 7"/>
  ${pins.map(([x,y,name,dir])=>`<g transform="translate(${x} ${y})">
- <circle r="44" fill="url(#halo)"/><circle r="18" fill="#113c37" fill-opacity=".65" stroke="#52f6c1" stroke-width="1.5"/><circle r="8" fill="#e3ffef" stroke="#52f6c1" stroke-width="4"/>
- <g transform="translate(${dir*(name.length*6+39)} -10)"><rect x="${-name.length*6-15}" y="-21" width="${name.length*12+30}" height="42" rx="11" fill="#112331" stroke="#386459" stroke-width="1.5"/><text fill="#effffc" text-anchor="middle" y="7" font-size="19" font-weight="700">${name}</text></g></g>`).join('')}
+ <circle r="44" fill="url(#halo)"/><circle r="18" fill="#6a4029" fill-opacity=".65" stroke="#ffc16b" stroke-width="1.5"/><circle r="8" fill="#fff7e9" stroke="#ffc16b" stroke-width="4"/>
+ <g transform="translate(${dir*(name.length*6+39)} -10)"><rect x="${-name.length*6-15}" y="-21" width="${name.length*12+30}" height="42" rx="11" fill="#392116" stroke="#ca8654" stroke-width="1.5"/><text fill="#fff7e9" text-anchor="middle" y="7" font-size="19" font-weight="700">${name}</text></g></g>`).join('')}
  `
 }
 function render(){
@@ -82,7 +82,7 @@ function send(type,data={}){
 function start(type){
  if(selected===null)return picker(()=>start(type))
  if(type==='join'&&socket?.readyState===1)showSearch()
- send(type,{id:selected})
+ send(type,{id:selected,topic:selectedTopic})
 }
 function round(m){
  $('modal').close()
@@ -96,7 +96,7 @@ function round(m){
  <div class="card"><div class="between"><span>${lang==='en'?'Question '+m.number+' of 5':t('Question')+' '+m.number+'/5'}</span><span id="time"></span></div><div class="timer"><div id="bar"></div></div>
  <div id="prompt"></div><div class="answers"></div>
  <div id="feedback" aria-live="polite"></div></div><button id="leave">Leave match</button>`)
- renderPrompt($('prompt'),m.question)
+ displayQuestion(m)
  const answers=document.querySelector('.answers')
  answers.classList.toggle('long',m.options.some(x=>x.length>50))
  m.options.forEach((option,index)=>{
@@ -133,7 +133,7 @@ function handle(m){
  case 'enquiry':leadResponse(m.status);break
  case 'board':
   board=m.board
-  $('online').textContent=m.online+(lang==='en'?' online':' ऑनलाइन')
+  $('online').textContent=m.online+' '+t('online')
   $('online').parentNode.classList.remove('offline')
   $('live').hidden=false
   render();break
@@ -170,7 +170,7 @@ function connect(){
 }
 icons()
 fetch('/regions.json').then(r=>r.json()).then(data=>{
- initLanguage()
+ initLanguage();setupTopics()
  $('advertise').textContent=labelFor('enquire')
  $('advertise').onclick=()=>partnerForm()
  $('cup').onclick=()=>send('standings')

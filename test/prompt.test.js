@@ -10,7 +10,7 @@ test('multi-statement prompts align on desktop and mobile without changing text'
  const page=await browser.newPage()
  await page.route('http://quiz.test/**',route=>{
   const path=new URL(route.request().url()).pathname
-  if(!['/style.css','/font.woff2','/prompt.js','/languages.js'].includes(path))return route.abort()
+  if(!['/style.css','/font.woff2','/prompt.js','/languages.js','/regional.js'].includes(path))return route.abort()
   return route.fulfill({path:join(__dirname,'../public',path)})
  })
  await page.route('http://quiz.test/',route=>route.fulfill({path:join(__dirname,'../public/index.html')}))

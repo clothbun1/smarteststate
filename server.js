@@ -72,7 +72,7 @@ function match(a,b,kind=b?'Live':'Practice',deck,fromSearch=false){
  const ranked=kind==='Live'&&!!b&&a.key!==b.key&&a.id!==b.id
  for(const p of [a,b].filter(Boolean))p.identity=profiles.identity(p.key)
  const players=[a,b||{...(fromSearch?computerOpponent():{id:null}),recent:[]}]
- const questions=deck||quiz(new Set(players.flatMap(p=>p.recent)),players)
+ const questions=deck||quiz(new Set(players.flatMap(p=>p.recent)),players,a.category)
  let index=0,timer,botTimer,start,phase
  const both=fn=>players.forEach((p,i)=>fn(p,players[1-i],i))
  function finish(leaver){
@@ -112,7 +112,9 @@ function match(a,b,kind=b?'Live':'Practice',deck,fromSearch=false){
    p.choice=null
    p.recent=[...p.recent.slice(-14),question]
    const localized=questions[index][p.lang]||{question,options}
-   send(p,'round',{kind,identity:o.identity,...localized,number:index+1,duration,opponent:o.id,score:p.score,other:o.score})
+   const {outline,capitalOf}=questions[index]
+   const drawing=outline&&regions.find(r=>r.name===outline)
+   send(p,'round',{kind,outline:drawing&&[drawing.box,drawing.d],capitalOf,identity:o.identity,...localized,number:index+1,duration,opponent:o.id,score:p.score,other:o.score})
   })
   timer=setTimeout(reveal,duration)
   if(!b&&!solo)botTimer=setTimeout(()=>answer(players[1],Math.random()<.55?questions[index].key:Math.floor(Math.random()*4)),duration*(.18+Math.random()*.6))
@@ -183,7 +185,7 @@ sockets.on('connection',(p,req)=>{
   detach(p)
   p.id=m.id
   p.lang=['hi','mr'].includes(m.lang)?m.lang:'en'
-  p.category='mixed'
+  p.category=quiz.topics.includes(m.topic)?m.topic:'mixed'
   if(m.type==='cup'){
    const deck=cup.enter(p,m.day)
    if(!deck)return send(p,'standings',cup.standings(p.key,false))
@@ -200,7 +202,7 @@ sockets.on('connection',(p,req)=>{
    return match(o,p,'Friend')
   }
   if(m.type==='practice')return match(p)
-  const waiting=[...queue].filter(o=>o.searchUntil>Date.now()&&o.key!==p.key&&o.id!==p.id&&o.readyState===1)
+  const waiting=[...queue].filter(o=>o.category===p.category&&o.searchUntil>Date.now()&&o.key!==p.key&&o.id!==p.id&&o.readyState===1)
   const rival=waiting[Math.floor(Math.random()*waiting.length)]
   if(rival){detach(rival);return match(rival,p)}
   queue.add(p)

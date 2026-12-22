@@ -118,7 +118,60 @@ function draw(source, recent) {
  return chosen
 }
 
-function quiz(recent, players = []) {
+// Public topic keys are distinct from the source bank's internal taxonomy.
+const stateCapitals = {
+ 'Arunachal Pradesh':'Itanagar', Assam:'Dispur', Bihar:'Patna', Chhattisgarh:'Raipur',
+ Goa:'Panaji', Gujarat:'Gandhinagar', Haryana:'Chandigarh', Jharkhand:'Ranchi',
+ Karnataka:'Bengaluru', Kerala:'Thiruvananthapuram', 'Madhya Pradesh':'Bhopal',
+ Maharashtra:'Mumbai', Manipur:'Imphal', Meghalaya:'Shillong', Mizoram:'Aizawl',
+ Nagaland:'Kohima', Odisha:'Bhubaneswar', Punjab:'Chandigarh', Rajasthan:'Jaipur',
+ Sikkim:'Gangtok', 'Tamil Nadu':'Chennai', Telangana:'Hyderabad', Tripura:'Agartala',
+ 'Uttar Pradesh':'Lucknow', 'West Bengal':'Kolkata'
+}
+const stateNames=[...Object.keys(stateCapitals),'Andhra Pradesh','Himachal Pradesh','Uttarakhand']
+function pictureDeck(shapes){
+ const choices=shapes?stateNames:[...new Set(Object.values(stateCapitals))]
+ return (shapes?stateNames:Object.keys(stateCapitals)).map(state=>{
+  const answer=shapes?state:stateCapitals[state]
+  const prompt=shapes?'Identify the state: '+state:'What is the capital of '+state+'?'
+  const existing=!shapes&&decks.find(q=>q.en[0]===prompt)
+  return existing?{...existing,state}:{state,shapes,en:[prompt,answer,...shuffle(choices.filter(x=>x!==answer)).slice(0,3)]}
+ })
+}
+const topicFilters={
+ history:q=>q.category==='History & culture',
+ polity:q=>q.category==='Polity & governance',
+ economic:q=>q.category==='Economy',
+ science:q=>['Biology','Physics','Chemistry','Science & technology'].includes(q.category),
+ cricket:q=>/\bcricket(?:ers?)?\b/i.test(q.en[0])&&!/^Match each|Only one Indian|should be hit|Jeev Milkha/i.test(q.en[0])
+}
+const topics=['mixed','capitals','shapes','math',...Object.keys(topicFilters)]
+const topicPools=new Map()
+function topicQuiz(topic,recent){
+ if(topic==='math'){
+  const rounds=[]
+  while(rounds.length<5){
+   const q=maths()
+   if(!recent.has(q.en[0])&&!rounds.some(x=>x.en[0]===q.en[0]))rounds.push(q)
+  }
+  return rounds.map(formatRound)
+ }
+ if(topic==='shapes'||topic==='capitals'){
+  return draw(pictureDeck(topic==='shapes'),recent).map(q=>{
+   const round=formatRound(q)
+   if(q.shapes){
+    round.outline=q.state
+    round.question='Which state has this outline?'
+   }else round.capitalOf=q.state
+   return round
+  })
+ }
+ if(!topicPools.has(topic))topicPools.set(topic,reservoir.filter(topicFilters[topic]))
+ return draw(topicPools.get(topic),recent).map(formatRound)
+}
+
+function quiz(recent, players = [],topic='mixed') {
+ if(topic!=='mixed'&&topics.includes(topic))return topicQuiz(topic,recent)
  const translated = players.some(p => p.lang === 'hi' || p.lang === 'mr')
  return draw(translated ? decks : reservoir, recent).map(formatRound)
 }
@@ -133,4 +186,4 @@ function cupDeck(category) {
  }
  return rounds.map(formatRound)
 }
-module.exports=Object.assign(quiz,{categories,decks,reservoir,cupDeck,formatRound})
+module.exports=Object.assign(quiz,{categories,topics,decks,reservoir,cupDeck,formatRound})
