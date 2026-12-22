@@ -18,7 +18,7 @@ function showProfile(){
  <div class="stats">${stats.map(([label,value])=>`<div><strong>${value}</strong>${label}</div>`).join('')}</div>
  <strong>Recent matches</strong>
  ${history.map(r=>`<div class="history"><span class="outcome ${r.score>r.other?'won':r.score<r.other?'lost':''}">${r.score>r.other?'W':r.score<r.other?'L':'D'}</span><div>${historyOpponent(r)} · ${new Date(r.played).toLocaleDateString('en-IN',{day:'numeric',month:'short'})} · ${r.correct}/5 correct</div></div><strong>${r.score} – ${r.other}</strong></div>`).join('')||'<p class="note">Play a match to see your results here.</p>'}
- <p class="note">Includes practice, friends and rematches. Your guest profile is linked to this browser. Clearing site data removes access.</p>`)
+ <p class="note">${signedIn?'Synced with Google · Your stats, achievements and last 8 matches follow you across devices.':'Guest profile · Sign in with Google to save your progress across devices.'}</p>`)
  $('edit').onclick=editProfile
  $('shareStats').onclick=()=>shareDialog('Share stats',`My SmartestState record across all modes: ${wins} wins in ${games} games · ${percent(correct,games*5)} accuracy · Best streak: ${longest}. Can you beat me?`)
 }
@@ -128,13 +128,17 @@ function socialMessage(m){
  case 'profile':
   track(m)
   player=m
+  if(signedIn&&selected!==m.region&&$('game').hidden){
+   selected=regions[m.region]?m.region:null
+   render()
+  }
   $('profile').innerHTML='<span>'+avatars[m.avatar]+'</span><span>'+m.name+'</span>'
-  if($('editor')&&$('modal').open)showProfile()
+  if($('modal').open&&((m.saved&&$('editor'))||$('shareStats')))showProfile()
   checkInvite()
   break
  case 'invalid':if($('validation'))$('validation').textContent='Use 2–20 letters, numbers, spaces, underscores or hyphens.';break
  case 'room':room(m.code);break
- case 'self':modal('Same profile','<p>Open the invitation on a different device, browser or private window.</p>');break
+ case 'self':modal('Same profile','<p>Join with a different player profile. The same account cannot play against itself.</p>');break
  case 'expired':screen();modal('Invite unavailable','<p>The invitation has expired, was already used or the host left. Create a new one to play.</p>');break
  case 'gone':case 'requested':case 'offer':replay(m.type)
  }

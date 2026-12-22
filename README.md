@@ -88,7 +88,6 @@ Use the Worker build for testing this feature. The standalone
 Node WebSocket development server supports guest play only.
 
 Two signed-in participants can exchange messages on a completed live or friend
-match for up to ten minutes. Rematches reset the conversation. The Google session
-does not transfer guest stats between devices. The Worker initializes the
+match for up to ten minutes. Rematches reset the conversation. The first verified sign-in moves the guest record, recent eight matches and Cup entries to a persistent account keyed by Google's hashed subject. Older authenticated sessions upgrade on initialization. Later devices load that account without merging their separate guest records. Sign-out ends just the local session. Language remains device-specific. The Worker initializes the
 additional D1 tables on first use. Local Worker tests simulate Google's public
 key endpoint. Verify a real popup and two accounts after configuration.

@@ -56,7 +56,8 @@ function picker(after){
   const btn=e.target.closest('button')
   if(!btn)return
   selected=Number(btn.dataset.id)
-  localStorage.region=selected
+  if(signedIn)send('region',{id:selected})
+  else localStorage.region=selected
   $('modal').close()
   render()
   after?.()
@@ -70,6 +71,7 @@ function screen(html){
  $('game').hidden=!html
  $('home').hidden=!!html
  $('language').disabled=!!html
+ $('signIn').disabled=!!html
  $('game').innerHTML=html||''
  localize($('game'))
  icons()
@@ -154,7 +156,7 @@ function handle(m){
   $('feedback').textContent=m.points?t('Correct!')+' +'+m.points+' '+t('points'):t(m.choice===null?'Time’s up!':'Incorrect · 0 points')
   break
  case 'standings':standings(m);break
- case 'end':if(m.kind==='Cup')cupResult(m);else{results(m);if(m.replay)openChat();announce()}resultAd(m);break
+ case 'end':$('signIn').disabled=false;if(m.kind==='Cup')cupResult(m);else{results(m);if(m.replay)openChat();announce()}resultAd(m);break
  default:socialMessage(m)
  }
 }
@@ -169,9 +171,11 @@ function connect(){
  async function call(m){
   if(m.type==='poll'&&!game)return
   const sent=performance.now()
-  const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...m,lang,key,game,last}),signal:AbortSignal.timeout(12000)})
+  const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...m,lang,key,game,last,signedIn,region:selected}),signal:AbortSignal.timeout(12000)})
   if(!response.ok)throw Error('Service unavailable')
   const data=await response.json()
+  if(data.resetSession){location.reload();return}
+  activeRoom=data.game
   failures=0
   socket.readyState=1
   if(data.game!==game){game=data.game;last='';offered=''}
@@ -183,6 +187,7 @@ function connect(){
     offered=e.type
    }
    if(e.type==='round')offered=''
+   if(e.type==='profile')e.saved=m.type==='edit'
    handle(e)
   }
   if(data.delay||!game){
@@ -211,13 +216,16 @@ function connect(){
  socket={readyState:0,send:raw=>enqueue(JSON.parse(raw))}
  enqueue({type:'init'})
  setInterval(()=>{if(!game&&!document.hidden)enqueue({type:'refresh'})},25000)
+ window.addEventListener('focus',()=>{
+  if(!game&&socket.readyState===1&&!$('editor'))enqueue({type:'refresh'})
+ })
  window.addEventListener('pagehide',()=>{
-  if(game)fetch('/api',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'leave',key,game})}).catch(()=>{})
+  if(game)fetch('/api',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'leave',key,game,signedIn})}).catch(()=>{})
  })
 }
 $('privacy').onclick=()=>modal('Privacy & fair play',`<p>This is a public quiz. Choose a nickname without personal details. Players see your nickname, avatar and selected region. Daily Cup scores and rankings are public.</p>
-<p>A guest key, language and region are stored in this browser. The server stores a guest identifier, profile, results, game choices and tournament entries. Clearing site data removes your access to the profile. It does not erase server records.</p>
-<p>Optional Google sign-in enables post-match chat. We store a hashed Google identifier and a browser session for up to seven days. Your email and Google name are not saved. Messages are visible to your opponent for up to ten minutes and stored with the match until cleanup. Avoid sharing personal details.</p>
+<p>A guest key, language and region are stored in this browser. The server stores a guest identifier, profile, results, game choices and tournament entries. Clearing site data removes access to an unsigned guest profile. It does not erase server records.</p>
+<p>Google sign-in links your profile, selected region, stats, achievements, recent matches and Daily Cup entries to a hashed Google identifier. Sign in on another device to restore them. Browser sessions last up to seven days. Your email and Google name are not saved. Messages are visible to your opponent for up to ten minutes and stored with the match until cleanup. Avoid sharing personal details.</p>
 <p>Campaign views and clicks are counted by guest and day. Sponsor enquiries store the contact details you provide for follow-up. Opening a sponsor link takes you to another site.</p>
 <p>Play without bots or outside assistance. State selections are self-reported. Rankings are for entertainment.</p>`)
 icons()

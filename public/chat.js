@@ -1,7 +1,16 @@
-let signedIn=false,googleScript
+let signedIn=false,googleScript,activeRoom=null
+const sessionEvent='smartestStateAccountChange'
+window.addEventListener('storage',event=>{
+ if(event.key===sessionEvent)location.reload()
+})
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+function reloadAccount(){
+ localStorage.setItem(sessionEvent,crypto.randomUUID())
+ location.reload()
+}
 async function authRequest(type,credential){
  const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({type,key:localStorage.guestKey,credential})})
+  body:JSON.stringify({type,key:localStorage.guestKey,credential,region:selected,game:activeRoom})})
  if(!response.ok)throw Error('Unable to reach sign-in')
  return response.json()
 }
@@ -25,18 +34,16 @@ function loadIdentity(){
 async function signInDialog(){
  const error=()=>{if($('authSlot'))$('authSlot').textContent='Sign-in unavailable. Close and try again.'}
  if(signedIn){
-  modal(t('Sign out'),'<p>End chat access on this device? Your guest profile will stay here.</p><button class="primary" id="logout">'+t('Sign out')+'</button>')
+  modal(t('Sign out'),'<p>Sign out on this device? Your saved profile and match history will stay in your Google-linked account.</p><button class="primary" id="logout">'+t('Sign out')+'</button>')
   $('logout').onclick=async()=>{
    try{
     await authRequest('logout')
-    updateLogin({configured:true,signedIn:false})
-    $('modal').close()
-    if($('chat'))openChat()
+    reloadAccount()
    }catch{$('logout').textContent='Retry sign out'}
   }
   return
  }
- modal(t('Sign in to chat'),'<p>Chat with your opponent after a live or friend match. Your quiz nickname stays the same.</p><div id="authSlot" role="status">Loading Google…</div><p class="authNote">We save a hashed account ID for chat access. Your email and Google name stay private.</p><button id="policy">Privacy policy</button>')
+ modal(t('Sign in'),'<p>Save your profile, stats, achievements and recent matches across devices. Chat after a live or friend match.</p><p>Your first sign-in saves this guest profile. If you already have an account, we load it and keep this device’s guest progress separate.</p><div id="authSlot" role="status">Loading Google…</div><p class="authNote">We save a hashed Google ID to find your profile. Your email and Google name stay private.</p><button id="policy">Privacy policy</button>')
  $('policy').onclick=()=>$('privacy').click()
  const slot=$('authSlot')
  try{
@@ -47,9 +54,12 @@ async function signInDialog(){
    try{
     const result=await authRequest('login',credential)
     if(!result.signedIn)return error()
+    if(!$('chat'))return reloadAccount()
+    localStorage.setItem(sessionEvent,crypto.randomUUID())
     updateLogin({configured:true,signedIn:true})
     if(slot===$('authSlot'))$('modal').close()
-    if($('chat'))openChat()
+    openChat()
+    send('sync')
    }catch{error()}
   }})
   slot.replaceChildren()
@@ -81,7 +91,7 @@ function showMessages(m){
  const panel=$('chat')
  if(!panel||panel.hidden)return
  if(m.expired){panel.textContent='Chat closed';return}
- if(m.signedIn!==signedIn){updateLogin({configured:true,signedIn:m.signedIn});openChat();return}
+ if(m.signedIn!==signedIn)return location.reload()
  if(!signedIn||!$('messages'))return
  panel.dataset.series=String(m.series)
  panel.querySelector('form button').disabled=false
