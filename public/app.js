@@ -95,7 +95,8 @@ function round(m){
  mode=m.kind
 
  opponent=opponentLabel(m)
- screen(`<div class="matchtype">${t(mode==="Cup"?"Daily Cup":mode)} · ${t(mode==="Live"?"Ranked":"Unranked")}</div><div class="score"><div class="mint">${regions[selected].name} · ${t("You")}<strong id="me">${m.score}</strong></div>VS<div>${opponent}<strong id="them">${m.other}</strong></div></div>
+ const matchLabel=m.identity?.computer?'Simulated match':mode==='Cup'?'Daily Cup':mode
+ screen(`<div class="matchtype">${t(matchLabel)} · ${t(mode==="Live"?"Ranked":"Unranked")}</div><div class="score"><div class="mint">${regions[selected].name} · ${t("You")}<strong id="me">${m.score}</strong></div>VS<div>${opponent}<strong id="them">${m.other}</strong></div></div>
  <div class="card"><div class="between"><span>${lang==='en'?'Question '+m.number+' of 5':t('Question')+' '+m.number+'/5'}</span><span id="time"></span></div><div class="timer"><div id="bar"></div></div>
  <h2 id="prompt"></h2><div class="answers"></div>
  <div id="feedback" aria-live="polite"></div></div><button id="leave">Leave match</button>`)

@@ -17,7 +17,7 @@ function showProfile(){
  <div class="between"><strong>All matches</strong><button id="shareStats">${icon('share-2')} Share stats</button></div>
  <div class="stats">${stats.map(([label,value])=>`<div><strong>${value}</strong>${label}</div>`).join('')}</div>
  <strong>Recent matches</strong>
- ${history.map(r=>`<div class="history"><span class="outcome ${r.score>r.other?'won':r.score<r.other?'lost':''}">${r.score>r.other?'W':r.score<r.other?'L':'D'}</span><div>${r.rival}${r.kind==='Practice'&&r.rival!=='Practice bot'?' · '+t('Computer'):''}<div class="muted">${t(r.kind)} · ${new Date(r.played).toLocaleDateString('en-IN',{day:'numeric',month:'short'})} · ${r.correct}/5 correct</div></div><strong>${r.score} – ${r.other}</strong></div>`).join('')||'<p class="note">Play a match to see your results here.</p>'}
+ ${history.map(r=>`<div class="history"><span class="outcome ${r.score>r.other?'won':r.score<r.other?'lost':''}">${r.score>r.other?'W':r.score<r.other?'L':'D'}</span><div>${historyOpponent(r)} · ${new Date(r.played).toLocaleDateString('en-IN',{day:'numeric',month:'short'})} · ${r.correct}/5 correct</div></div><strong>${r.score} – ${r.other}</strong></div>`).join('')||'<p class="note">Play a match to see your results here.</p>'}
  <p class="note">Includes practice, friends and rematches. Your guest profile is linked to this browser. Clearing cookies removes access.</p>`)
  $('edit').onclick=editProfile
  $('shareStats').onclick=()=>shareDialog('Share stats',`My SmartestState record across all modes: ${wins} wins in ${games} games · ${percent(correct,games*5)} accuracy · Best streak: ${longest}. Can you beat me?`)
@@ -102,7 +102,7 @@ function results(m){
  const practiceAgain=m.kind==='Practice'&&!m.fromSearch
  const title=m.aborted?'Match interrupted':m.score===m.other?'It’s a draw!':m.score>m.other?'You won!':'You lost'
  screen(`<div class="card"><div class="mint">${region} vs ${opponent}</div><h2>${t(title)}</h2>
- <p>${m.aborted?'A player left. No ratings changed.':m.score+' – '+m.other+' '+t('points')+' · '+m.correct+'/5 '+t('correct')+'<br>'+(m.delta===null?t(m.kind)+' · '+(lang==='en'?'No rating change':lang==='hi'?'रेटिंग नहीं बदली':'गुणांकन बदलले नाही'):region+' '+t('Rating')+' '+(m.delta>=0?'+':'')+m.delta)}</p>
+ <p>${m.aborted?'A player left. No ratings changed.':m.score+' – '+m.other+' '+t('points')+' · '+m.correct+'/5 '+t('correct')+'<br>'+(m.delta===null?t(m.fromSearch?'Simulated match':m.kind)+' · '+(lang==='en'?'No rating change':lang==='hi'?'रेटिंग नहीं बदली':'गुणांकन बदलले नाही'):region+' '+t('Rating')+' '+(m.delta>=0?'+':'')+m.delta)}</p>
  <div id="replay" aria-live="polite"></div>
  <button class="${m.replay?'secondary':'primary'}" id="again">${practiceAgain?'Play again':'Find live opponent'}</button>
  ${m.aborted?'':'<button id="shareResult">'+icon('share-2')+' Share result</button>'}
@@ -110,7 +110,7 @@ function results(m){
  if(m.replay)replay('ready')
  $('again').onclick=()=>start(practiceAgain?'practice':'join')
  $('back').onclick=()=>{send('decline');screen();document.querySelector('.rankings').scrollIntoView()}
- if($('shareResult'))$('shareResult').onclick=()=>shareDialog('Share result',`I scored ${m.score} points for ${region} on SmartestState! ${m.correct}/5 correct · ${m.kind} match · ${m.score}–${m.other}. Can you beat my score?`)
+ if($('shareResult'))$('shareResult').onclick=()=>shareDialog('Share result',`I scored ${m.score} points for ${region} on SmartestState! ${m.correct}/5 correct · ${m.fromSearch?'Simulated':m.kind} match · ${m.score}–${m.other}. Can you beat my score?`)
 }
 function replay(state){
  const box=$('replay')
