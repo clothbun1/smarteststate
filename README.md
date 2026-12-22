@@ -82,10 +82,9 @@ The deployed Cloudflare Worker reads the public `GOOGLE_CLIENT_ID` binding.
 Create a Web application in [Google Auth Platform](https://console.cloud.google.com/auth/clients).
 Register the exact HTTPS origin under Authorized JavaScript origins, without a path.
 Add each future custom domain separately. The Google Identity Services popup does
-not require a redirect URI or client secret. Set the public client ID using
-`npx wrangler secret put GOOGLE_CLIENT_ID` or set it as a Worker secret in
-Cloudflare. This keeps it across deployments. Until configured, sign-in and chat
-remain hidden. Use the Worker build for testing this feature. The standalone
+not require a redirect URI or client secret. The public client ID is configured in the
+`vars` section of `wrangler.jsonc`. Only a public ID belongs there.
+Use the Worker build for testing this feature. The standalone
 Node WebSocket development server supports guest play only.
 
 Two signed-in participants can exchange messages on a completed live or friend
