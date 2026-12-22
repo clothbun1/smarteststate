@@ -136,7 +136,7 @@ test('Chrome: live game, persisted standings, cancellation, practice and disconn
  assert.ok(await c.evaluate(()=>document.body.scrollWidth<=innerWidth))
  await c.waitForSelector('.choice',{timeout:7200})
  assert.ok(Date.now()-started>=4900)
- assert.match(await c.innerText('.matchtype'),/Computer practice/i)
+ assert.match(await c.innerText('.matchtype'),/^Practice match$/i)
  const opponentText=()=>c.locator('.score>div:last-child').evaluate(el=>el.firstChild.textContent.trim())
  const label=await opponentText()
  const [name,state]=label.split(' · ')
