@@ -80,7 +80,8 @@ test('Chrome: placements, lead capture and sponsored tournament',async t=>{
  assert.equal(row.starts,1)
  assert.equal(row.finishes,1)
  await p.click('#close');await p.click('#returnHome')
- await p.click('#practice')
+ await p.click('#join')
+ await p.waitForSelector('.choice',{timeout:8000})
  for(let n=1;n<=5;n++){
   await p.getByText('Question '+n+' of 5').waitFor()
   await p.locator('.choice').first().click()

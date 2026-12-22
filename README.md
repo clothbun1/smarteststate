@@ -12,7 +12,7 @@ The Worker uses D1 and HTTP polling. The build combines shared assets from `publ
 
 ## Local Node.js and WebSocket version
 
-Use Node.js 24 and npm. Run `npm ci` followed by `npm start`. Open http://127.0.0.1:3000 and select a region. For a live match, use two separate browser profiles (or a normal and private window) with different regions. Practice is available immediately.
+Use Node.js 24 and npm. Run `npm ci` followed by `npm start`. Open http://127.0.0.1:3000 and select a region. For a live match, use two separate browser profiles (or a normal and private window) with different regions.
 
 Run `npm test` with Google Chrome installed. Browser tests use port 39843 and a temporary database.
 
@@ -48,7 +48,7 @@ English live, friend, rematch and bot games draw from the original 50 questions 
 
 Add a matching line to translations.txt when editing questions.js. Each line has Hindi and Marathi prompts, then four options in the English source order. Separate Hindi and Marathi variants with a slash. Numeric options and chemical symbols can use the English defaults.
 
-Play live searches a single queue for up to five seconds. If no eligible player joins, the server removes the search from the queue. The player can choose computer practice, search again, or return home. Only accepting practice generates the opponent, draws a deck, and starts the first timer. The simulated opponent has no guest account or ranking ID. Live and fallback rounds share the same scoreboard layout. The fictional state is for display only. Results and history identify simulated matches. Only the human’s personal practice history and stats can change. The retry button searches for a live player again. The eight achievement counters are derived from saved results and completed tournament entries. Perfect games and win streaks include practice.
+Play live searches a single queue for up to five seconds. If no eligible player from another region joins, the server starts an unranked practice game against a named computer opponent. The simulated opponent has no guest account or ranking ID. The first question opens as soon as the five-second search ends. The match heading identifies computer practice. The scoreboard shows the fictional opponent’s first name only. Results and history identify simulated matches. Only the human’s personal practice history and stats can change. The retry button searches for a live player again. The eight achievement counters are derived from saved results and completed tournament entries. Perfect games and win streaks include practice.
 
 The Daily Cup rotates through the six categories. Opening the tournament shows today’s or yesterday’s top 20 positions plus your own. Refresh by selecting Today. The server stores a single deck per Indian calendar day and reserves one entry per guest profile at the start. Leaving consumes the attempt. A game started before midnight can finish on the prior day’s board. Points determine placement, correct answers break score ties, and exact ties share a rank. Cup entries are separate from head-to-head stats and state Elo. Guest cookies do not prevent multiple profiles per person.
 

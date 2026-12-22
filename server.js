@@ -46,7 +46,6 @@ function updateProfile(key){
 function detach(p){
  queue.delete(p)
  clearTimeout(p.searchTimeout)
- p.practiceOffered=false
  if(p.room){
   rooms.delete(p.room)
   clearTimeout(p.expiry)
@@ -159,11 +158,6 @@ sockets.on('connection',(p,req)=>{
    if(m.type==='answer'&&[0,1,2,3].includes(m.choice))p.game.answer(m.choice,m.number)
    return
   }
-  if(m.type==='acceptPractice'){
-   if(!p.practiceOffered)return
-   p.practiceOffered=false
-   return match(p,null,'Practice',null,true)
-  }
   if(m.type==='standings'){
    const data=cup.standings(p.key,m.previous===true)
    return send(p,'standings',{...data,sponsor:campaigns.active('cup',data.day)})
@@ -212,9 +206,7 @@ sockets.on('connection',(p,req)=>{
   queue.add(p)
   p.searchUntil=Date.now()+searchMs
   p.searchTimeout=setTimeout(()=>{
-   if(!queue.delete(p)||p.readyState!==1)return
-   p.practiceOffered=true
-   send(p,'practiceOffer')
+   if(queue.delete(p)&&p.readyState===1)match(p,null,'Practice',null,true)
   },searchMs)
   send(p,'waiting',{duration:searchMs})
  })

@@ -110,7 +110,7 @@ async function serve(db,m,key){
   if(!Number.isInteger(m.id)||m.id<0||m.id>=36)return out()
   const person=await get(`UPDATE guest SET budget=CASE WHEN windowStart<? THEN 1 ELSE budget+1 END,windowStart=CASE WHEN windowStart<? THEN ? ELSE windowStart END,seen=? WHERE id=? AND (windowStart<? OR budget<20) RETURNING name,avatar`,now-60000,now-60000,now,now,key,now-60000)
   if(!person){emit('limit');return out()}
-  if(game)await run("UPDATE arena SET status='closed',rev=rev+1 WHERE id=? AND (a=? OR b=?) AND status IN ('queue','practiceOffer','intro','host','done')",game,key,key)
+  if(game)await run("UPDATE arena SET status='closed',rev=rev+1 WHERE id=? AND (a=? OR b=?) AND status IN ('queue','intro','practiceOffer','host','done')",game,key,key)
   game=null
   let category='mixed'
   const human={id:m.id,identity:person,lang:['hi','mr'].includes(m.lang)?m.lang:'en'}
@@ -146,7 +146,7 @@ async function serve(db,m,key){
    }
   }
  }
- if(!game){if(m.type==='leave'||m.type==='acceptPractice')emit('home');return out()}
+ if(!game){if(m.type==='leave')emit('home');return out()}
  for(let retry=0;retry<5;retry++){
   const row=await get('SELECT * FROM arena WHERE id=? AND (a=? OR b=?)',game,key,key)
   if(!row){game=null;emit('home');return out()}
@@ -173,12 +173,11 @@ async function serve(db,m,key){
    // A queue row keeps its original timestamp. Polls must never extend the search.
    const deadline=row.changed+searchMs
    if(now>=deadline){
-    // Leave the queue atomically. A concurrent live pairing or cancel wins
-    // if it has already advanced the revision. No deck or timer exists yet.
-    const offered=await run("UPDATE arena SET status='practiceOffer',rev=rev+1,changed=? WHERE id=? AND status='queue' AND b IS NULL AND rev=?",now,game,rev)
-    if(!offered.meta.changes)continue
-    emit('practiceOffer')
-    return out()
+    // Race a final real join or cancellation using the same revision. Only one wins.
+    people[1]=computerOpponent()
+    Object.assign(d,{kind:'Practice',fromSearch:true,deck:quiz(new Set(),people),since:now})
+    await run("UPDATE arena SET status='play',rev=rev+1,data=?,changed=? WHERE id=? AND status='queue' AND b IS NULL AND rev=?",JSON.stringify(d),now,game,rev)
+    continue
    }
    if(now-row.changed>1000){
     const other=await get("SELECT id,a,rev FROM arena WHERE id<? AND status='queue' AND category=? AND a<>? AND region<>? AND changed>? LIMIT 1",game,category,a,row.region,now-searchMs)
@@ -191,19 +190,15 @@ async function serve(db,m,key){
    }
    return out(Math.max(1,Math.min(850,deadline-Date.now())))
   }
-  if(status==='practiceOffer'||status==='intro'){
-   if(m.type!=='acceptPractice'){
-    emit('practiceOffer')
-    return out()
-   }
+  // Honor outstanding offers from tabs opened before this release.
+  if(status==='practiceOffer'){
+   if(m.type!=='acceptPractice'){emit('practiceOffer');return out()}
    people[1]=computerOpponent()
-   Object.assign(d,{kind:'Practice',fromSearch:true,deck:quiz(new Set(),people),since:now})
-   await db.batch([
-    sql("UPDATE arena SET status='play',rev=rev+1,data=?,changed=? WHERE id=? AND a=? AND b IS NULL AND rev=?",JSON.stringify(d),now,game,key,rev),
-    sql("UPDATE guest SET seen=? WHERE id=? AND changes()=1",now,key)
-   ])
-   continue
+   Object.assign(d,{kind:'Practice',fromSearch:true})
+   status='play'
   }
+  // Resume matches already in the previous deployment's introduction phase.
+  if(status==='intro')status='play'
   // Both language choices are known only after pairing. Commit one shared draw
   // under the arena revision before either player can see the first question.
   if(status==='play'&&!d.deck){

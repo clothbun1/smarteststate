@@ -45,10 +45,10 @@ function modal(title,html){
 }
 $('close').onclick=()=>$('modal').close()
 $('help').onclick=()=>modal('How to play',`
-<p><strong>1 · Pick your team</strong><br>Choose one of India’s 28 states or 8 union territories. Play live searches for someone representing another region for up to five seconds. If nobody joins, you can search again or choose unranked computer practice.</p>
+<p><strong>1 · Pick your team</strong><br>Choose one of India’s 28 states or 8 union territories. Play live searches for someone representing another region for up to five seconds. If nobody joins, unranked practice starts with a computer opponent.</p>
 <p><strong>2 · Race the clock</strong><br>Both players get the same five questions. Each round lasts 15 seconds. A correct answer earns 100 points plus up to 50 for speed. A miss scores zero.</p>
 <p><strong>3 · Climb the rankings</strong><br>Highest score wins. Each completed live match updates both regions’ Elo ratings based on the result and opponent strength. A draw can also change ratings. Equal ratings share a rank.</p>
-<p>Practice against a bot anytime. Friend games, rematches and practice count toward personal stats only. Unfinished games don’t count.</p>`)
+<p>Friend games, rematches and practice count toward personal stats only. Unfinished games don’t count.</p>`)
 $('credits').onclick=()=>modal('Credits','<p>Map adapted from <a href="https://github.com/covid19india/covid19india-react/blob/master/public/maps/india.json">COVID19India</a>. Illustrative only.</p><p><a href="/icons/license.txt">Lucide icons</a> · <a href="/font-license.txt">Plus Jakarta Sans</a></p>')
 function picker(after){
  modal('Choose your state or UT','<label class="search">'+icon('search')+'<input type="search" id="find" aria-label="Find a region" placeholder="Search all 36 regions"></label><div id="list"></div>')
@@ -95,7 +95,8 @@ function round(m){
  mode=m.kind
 
  opponent=opponentLabel(m)
- const header=mode==='Live'||m.identity?.computer?'':`<div class="matchtype">${t(mode==='Cup'?'Daily Cup':mode)} · ${t('Unranked')}</div>`
+ const matchType=mode==='Cup'?'Daily Cup':mode==='Practice'?'Computer practice':mode
+ const header=mode==='Live'?'':`<div class="matchtype">${t(matchType)}${mode==='Practice'?'':' · '+t('Unranked')}</div>`
  screen(`${header}<div class="score"><div class="mint">${regions[selected].name} · ${t("You")}<strong id="me">${m.score}</strong></div>VS<div>${opponent}<strong id="them">${m.other}</strong></div></div>
  <div class="card"><div class="between"><span>${lang==='en'?'Question '+m.number+' of 5':t('Question')+' '+m.number+'/5'}</span><span id="time"></span></div><div class="timer"><div id="bar"></div></div>
  <h2 id="prompt"></h2><div class="answers"></div>
@@ -144,7 +145,6 @@ function handle(m){
   render();break
  case 'home':$('profile').disabled=false;screen();break
  case 'waiting':showSearch(m.duration);break
- case 'practiceOffer':showPracticeOffer();break
  case 'round':round(m);break
  case 'reveal':
   clearInterval(timer)
@@ -189,6 +189,5 @@ fetch('/regions.json').then(r=>r.json()).then(data=>{
  $('join').onclick=()=>start('join')
  $('friends').onclick=()=>friends()
  $('profile').onclick=showProfile
- $('practice').onclick=()=>start('practice')
  connect()
 })
