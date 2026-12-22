@@ -44,11 +44,6 @@ function modal(title,html){
  $('modal').showModal()
 }
 $('close').onclick=()=>$('modal').close()
-$('help').onclick=()=>modal('How to play',`
-<p><strong>1 · Pick your team</strong><br>Choose one of India’s 28 states or 8 union territories. Play live searches for someone representing another region for up to five seconds. If nobody joins, unranked practice starts with a computer opponent.</p>
-<p><strong>2 · Race the clock</strong><br>Both players get the same five questions. Each round lasts 15 seconds. A correct answer earns 100 points plus up to 50 for speed. A miss scores zero.</p>
-<p><strong>3 · Climb the rankings</strong><br>Highest score wins. Each completed live match updates both regions’ Elo ratings based on the result and opponent strength. A draw can also change ratings. Equal ratings share a rank.</p>
-<p>Friend games, rematches and practice count toward personal stats only. Unfinished games don’t count.</p>`)
 $('credits').onclick=()=>modal('Credits','<p>Map adapted from <a href="https://github.com/covid19india/covid19india-react/blob/master/public/maps/india.json">COVID19India</a>. Illustrative only.</p><p><a href="/icons/license.txt">Lucide icons</a> · <a href="/font-license.txt">Plus Jakarta Sans</a></p>')
 function picker(after){
  modal('Choose your state or UT','<label class="search">'+icon('search')+'<input type="search" id="find" aria-label="Find a region" placeholder="Search all 36 regions"></label><div id="list"></div>')
