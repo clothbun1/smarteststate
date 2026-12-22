@@ -87,7 +87,7 @@ test('Worker pairs players in one queue and sends only the active prompt until r
  assert.equal(translated.kind,'Friend')
 })
 
-test('Worker search expires at 5s, keeps computer results personal and never changes state standings',async t=>{
+test('Worker waits for consent after 5s and keeps computer results out of state standings',async t=>{
  const {event,post,db}=await workerFixture(t)
  let now=Date.now()
  t.mock.method(Date,'now',()=>now)
@@ -105,7 +105,17 @@ test('Worker search expires at 5s, keeps computer results personal and never cha
  assert.notEqual(late.game,game)
  assert(event(late,'waiting'))
  await post('b','leave',{game:late.game})
- let response=await post('a','poll',{game})
+ const offer=await post('a','poll',{game})
+ assert.deepEqual(offer.events,[{type:'practiceOffer'}])
+ assert.equal(offer.delay,0)
+ now+=60000
+ assert(event(await post('a','poll',{game}),'practiceOffer'))
+ assert(event(await post('a','answer',{game,number:1,choice:1}),'practiceOffer'))
+ const pending=JSON.parse(db.prepare('SELECT data FROM arena WHERE id=?').get(game).data)
+ assert.equal(pending.deck,null)
+ assert.equal(pending.people[1].identity,undefined)
+ assert(!event(await post('b','acceptPractice',{game}),'round'))
+ let response=await post('a','acceptPractice',{game})
  assert.deepEqual(response.events.map(e=>e.type),['round'])
  const first=event(response,'round')
  assert.equal(first.duration,15000)
@@ -131,7 +141,8 @@ test('Worker search expires at 5s, keeps computer results personal and never cha
  assert.equal(profile.games,1)
  assert.equal(profile.rankedWins,0)
  assert.equal(profile.history[0].rival,first.identity.name)
- assert.equal(event(response,'board').online,2)
+ // Only the accepting player is still active after the one-minute pause.
+ assert.equal(event(response,'board').online,1)
  assert.equal(db.prepare('SELECT count(*) n FROM guest').get().n,2)
  assert.deepEqual(standings(),before)
  assert.equal(db.prepare('SELECT status FROM arena WHERE id=?').get(late.game).status,'closed')
@@ -157,7 +168,7 @@ test('Worker preserves a live pairing made just before timeout and honors cancel
  assert(!round.identity.computer)
 })
 
-test('A fallback in progress at deployment moves directly to the first round',async t=>{
+test('An old introduction still requires consent before practice',async t=>{
  const {post,event,db}=await workerFixture(t)
  await post('a','init')
  const {game}=await post('a','join',{id:1})
@@ -166,10 +177,32 @@ test('A fallback in progress at deployment moves directly to the first round',as
  data.fromSearch=true
  data.people[1]=require('../matchmaking').computerOpponent()
  db.prepare("UPDATE arena SET status='intro',data=? WHERE id=?").run(JSON.stringify(data),game)
- const response=await post('a','poll',{game})
- assert.deepEqual(response.events.map(e=>e.type),['round'])
- const round=event(response,'round')
- assert.deepEqual(round.identity,data.people[1].identity)
- assert.equal(round.duration,15000)
- assert.equal(db.prepare('SELECT status FROM arena WHERE id=?').get(game).status,'play')
+ assert(event(await post('a','poll',{game}),'practiceOffer'))
+ const first=event(await post('a','acceptPractice',{game}),'round')
+ assert.equal(first.duration,15000)
+ assert.equal(first.kind,'Practice')
+})
+
+test('Declining or retrying closes the offer and the retry can pair with a human',async t=>{
+ const {event,post,db}=await workerFixture(t)
+ let now=Date.now()
+ t.mock.method(Date,'now',()=>now)
+ await post('a','init')
+ await post('b','init')
+ const {game}=await post('a','join',{id:3})
+ now+=5000
+ assert(event(await post('a','poll',{game}),'practiceOffer'))
+ assert(event(await post('a','leave',{game}),'home'))
+ assert(!event(await post('a','acceptPractice',{game}),'round'))
+ const search=await post('a','join',{id:3})
+ now+=5000
+ assert(event(await post('a','poll',{game:search.game}),'practiceOffer'))
+ const retry=await post('a','join',{game:search.game,id:3})
+ assert(event(retry,'waiting'))
+ assert.notEqual(retry.game,search.game)
+ assert.equal(db.prepare('SELECT status FROM arena WHERE id=?').get(search.game).status,'closed')
+ const joined=await post('b','join',{id:2})
+ assert.equal(joined.game,retry.game)
+ assert.equal(event(joined,'round').kind,'Live')
+ assert.equal(db.prepare('SELECT count(*) n FROM ranking').get().n,0)
 })

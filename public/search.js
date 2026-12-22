@@ -10,7 +10,7 @@ function showSearch(duration=5000){
   <progress id="matchProgress" max="5000" value="0" aria-labelledby="searchTitle"></progress>
   <span id="countdown"></span>
  </div>
- <p>If no one joins in 5 seconds, a simulated match will start. State rankings won’t change.</p>
+ <p>We’ll search for a player from another region for up to 5 seconds.</p>
  <button id="cancel" class="secondary">Cancel search</button>
  </div>`)
  const until=performance.now()+duration
@@ -20,7 +20,7 @@ function showSearch(duration=5000){
   $('countdown').textContent=Math.ceil(left/1000)+'s'
   if(left===0){
    clearInterval(timer)
-   $('searchTitle').textContent=t('Starting match…')
+   $('searchTitle').textContent=t('Checking for a match…')
   }
  }
  timer=setInterval(tick,50)
@@ -29,6 +29,29 @@ function showSearch(duration=5000){
   $('cancel').disabled=true
   send('leave')
  }
+}
+
+function showPracticeOffer(){
+ screen(`<div class="card searchCard" id="practiceOffer">
+ <div class="searchState">${shape(selected)}<span>${regions[selected].name}</span></div>
+ <h2 role="status" tabindex="-1">${t('No live opponent found')}</h2>
+ <p>Play five questions against a computer opponent with a fictional name and state. Practice won’t affect state rankings.</p>
+ <div class="practiceActions">
+ <button id="acceptPractice" class="primary">Play against computer</button>
+ <button id="retrySearch" class="secondary">Search again</button>
+ <button id="returnHome">Back to home</button>
+ </div>
+ </div>`)
+ const panel=$('practiceOffer')
+ panel.querySelector('h2').focus({preventScroll:true})
+ function choose(action){
+  panel.querySelectorAll('button').forEach(button=>button.disabled=true)
+  if(action==='join')start('join')
+  else send(action)
+ }
+ $('acceptPractice').onclick=()=>choose('acceptPractice')
+ $('retrySearch').onclick=()=>choose('join')
+ $('returnHome').onclick=()=>choose('leave')
 }
 
 // Cosmetic only. Use the same fictional state in every round, results and
@@ -43,9 +66,8 @@ function simulatedLabel(name,home){
 function opponentLabel(m){
  if(!m.identity)return t('Practice bot')
  const {avatar,name,computer}=m.identity
- const label=computer?simulatedLabel(name,selected):name+' · '+regions[m.opponent].name
- const badge=computer?`<span class="aiBadge" title="${t('Computer opponent')}" aria-label="${t('Computer opponent')}">AI</span>`:''
- return avatars[avatar]+' '+label+badge
+ if(computer)return simulatedLabel(name,selected)
+ return avatars[avatar]+' '+name+' · '+regions[m.opponent].name
 }
 
 function historyOpponent(row){

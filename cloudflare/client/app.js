@@ -45,7 +45,7 @@ function modal(title,html){
 }
 $('close').onclick=()=>$('modal').close()
 $('help').onclick=()=>modal('How to play',`
-<p><strong>1 · Pick your team</strong><br>Choose one of India’s 28 states or 8 union territories. Play live searches for someone representing another region for up to five seconds. If nobody joins, unranked practice starts with a computer opponent.</p>
+<p><strong>1 · Pick your team</strong><br>Choose one of India’s 28 states or 8 union territories. Play live searches for someone representing another region for up to five seconds. If nobody joins, you can search again or choose unranked computer practice.</p>
 <p><strong>2 · Race the clock</strong><br>Both players get the same five questions. Each round lasts 15 seconds. A correct answer earns 100 points plus up to 50 for speed. A miss scores zero.</p>
 <p><strong>3 · Climb the rankings</strong><br>Highest score wins. Each completed live match updates both regions’ Elo ratings based on the result and opponent strength. A draw can also change ratings. Equal ratings share a rank.</p>
 <p>Practice against a bot anytime. Friend games, rematches and practice count toward personal stats only. Unfinished games don’t count.</p>`)
@@ -144,6 +144,7 @@ function handle(m){
   render();break
  case 'home':$('profile').disabled=false;screen();break
  case 'waiting':showSearch(m.duration);break
+ case 'practiceOffer':showPracticeOffer();break
  case 'round':round(m);break
  case 'reveal':
   clearInterval(timer)
