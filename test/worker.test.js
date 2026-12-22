@@ -49,7 +49,7 @@ async function workerFixture(t){
  const {default:worker}=await import('../dist/index.mjs?match='+encodeURIComponent(t.name))
  const origin='https://example.org'
  const fetch=async (path,options)=>worker.fetch(new Request(origin+path,options),{DB})
- assert.equal((await fetch('/cds.json')).status,404)
+ for(const path of ['/cds.json','/pandey.json','/imported.js']) assert.equal((await fetch(path)).status,404)
  assert.doesNotMatch(await (await fetch('/')).text(),/id="category"|cds-link/)
  const post=async (key,type,params={})=>{
   const res=await fetch('/api',{method:'POST',headers:{origin,'Content-Type':'application/json'},
@@ -75,7 +75,7 @@ test('Worker pairs players in one queue and sends only the active prompt until r
  assert(!('key' in first || 'deck' in first))
  const deck=JSON.parse(db.prepare('SELECT data FROM arena WHERE id=?').get(game).data).deck
  assert.equal(deck.length,5)
- assert(deck.some(q=>require('../cds.json').some(row=>row.question===q.question)))
+ assert(deck.some(q=>require('../imported').some(row=>row.en[0]===q.question)))
  const choice=deck[0].key
  assert(!event(await post('a','answer',{game,number:1,choice}),'reveal'))
  const result=event(await post('b','answer',{game,number:1,choice}),'reveal')

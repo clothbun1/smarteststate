@@ -72,16 +72,9 @@ function maths(){
  const en=[q+' = ?',String(v),...shuffle([-1,1,-2,2,5,-5,10]).slice(0,3).map(x=>String(v+x))]
  return {en,hi:en,mr:en}
 }
-// Keep the original order for questions that refer to specific option positions.
-const cds = require('./cds.json').map(item => ({
- en: [item.question, ...item.choices],
- category: item.category,
- answer: item.answer,
- fixed: [item.question, ...item.choices].some(text =>
-  /\([abcd]\)|\b(?:above|below|first two|last two|option [abcd])\b/i.test(text))
-}))
+const imported = require('./imported')
 const topicNames = {geography:'Geography', history:'History & culture', sports:'Sports', science:'Science & technology'}
-const reservoir = [...decks.map(q => ({...q, category: topicNames[q.category]})), ...cds]
+const reservoir = [...decks.map(q => ({...q, category: topicNames[q.category]})), ...imported]
 
 function formatRound(q) {
  const order = q.fixed ? [1,2,3,4] : shuffle([1,2,3,4])
@@ -91,13 +84,27 @@ function formatRound(q) {
  return round
 }
 
+// Partial Fisher–Yates shuffle. Generate indices only until the five slots
+// fill. On a small or exhausted pool, reuse that order for the fallback passes.
+function* randomOrder(source) {
+ const swaps = new Map()
+ for(let i=source.length-1; i>=0; i--) {
+  const j = Math.floor(Math.random()*(i+1))
+  const picked = swaps.get(j) ?? j
+  swaps.set(j, swaps.get(i) ?? i)
+  yield source[picked]
+ }
+}
+
 // Prefer fresh prompts and varied topics. Never repeat a prompt within one match.
 function draw(source, recent) {
- const pool = shuffle([...source])
+ const pool = []
  const chosen = [], prompts = new Set(), topics = new Set()
  for(const allowRecent of [false,true]) {
   for(const allowSameTopic of [false,true]) {
-   for(const item of pool) {
+   const first = !allowRecent && !allowSameTopic
+   for(const item of first ? randomOrder(source) : pool) {
+    if(first) pool.push(item)
     const prompt = item.en[0]
     if(prompts.has(prompt) || (!allowRecent && recent.has(prompt))) continue
     if(!allowSameTopic && topics.has(item.category)) continue

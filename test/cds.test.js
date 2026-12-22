@@ -1,6 +1,8 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
 const questions = require('../cds.json')
+const pandey = require('../pandey.json')
+const all = [...questions, ...pandey]
 
 test('CDS reservoir has four distinct options and traceable, unique keyed items', () => {
   const ids = new Set(), items = new Set()
@@ -25,8 +27,8 @@ test('CDS reservoir has four distinct options and traceable, unique keyed items'
 const quiz = require('../questions')
 test('all 1,338 CDS records retain their answer through multiplayer formatting', () => {
   assert.equal(questions.length, 1338)
-  assert.equal(quiz.reservoir.length, quiz.decks.length + questions.length)
-  const records = quiz.reservoir.slice(quiz.decks.length)
+  assert.equal(quiz.reservoir.length, quiz.decks.length + all.length)
+  const records = quiz.reservoir.slice(quiz.decks.length, quiz.decks.length + questions.length)
   for (const [index, item] of records.entries()) {
     const q = questions[index]
     const round = quiz.formatRound(item)
@@ -46,7 +48,7 @@ test('mixed games prefer fresh, distinct topics and respect either player’s la
     const categories = new Set()
     for (const round of deck) {
       assert(!recent.has(round.question))
-      const item = questions.find(q => q.question === round.question && q.choices.includes(round.options[0]))
+      const item = all.find(q => q.question === round.question && q.choices.every(x=>round.options.includes(x)))
       assert(item)
       categories.add(item.category)
       recent.add(round.question)
@@ -55,5 +57,34 @@ test('mixed games prefer fresh, distinct topics and respect either player’s la
   }
   for (const players of [[{lang:'hi'}, {lang:'en'}], [{lang:'en'}, {lang:'mr'}]]) {
     for (const q of quiz(new Set(), players)) assert(q.hi && q.mr)
+  }
+})
+
+test('Pandey import is unique across banks and preserves every keyed answer', () => {
+  const normalize = s => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const key = ([prompt,...options]) => [normalize(prompt),...options.map(normalize).sort()].join('|')
+  const start = quiz.decks.length + questions.length
+  const previous = new Set(quiz.reservoir.slice(0,start).map(item => key(item.en)))
+  const ids = new Set()
+  assert.equal(pandey.length,16105)
+  assert.equal(new Set(pandey.map(x=>x.category)).size,12)
+  for(const [i,item] of pandey.entries()){
+    const id = item.page + '/' + item.number
+    assert(!ids.has(id),id)
+    ids.add(id)
+    const record = quiz.reservoir[start+i]
+    assert.equal(record.category,item.category,id)
+    assert.equal(record.en[0],item.question,id)
+    const signature = key(record.en)
+    assert(!previous.has(signature),id)
+    previous.add(signature)
+    assert.equal(item.choices.length,4,id)
+    assert.equal(new Set(item.choices).size,4,id)
+    assert(item.choices.every(s=>s.trim()),id)
+    assert(Number.isInteger(item.answer) && item.answer>=0 && item.answer<4,id)
+    const round = quiz.formatRound(record)
+    assert.equal(round.options[round.key],item.choices[item.answer],id)
+    assert.equal(round.category,undefined)
+    if(record.fixed) assert.deepEqual(round.options,item.choices)
   }
 })
