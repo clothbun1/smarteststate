@@ -280,6 +280,7 @@ nav{gap:18px}
 #chat input{min-width:0;flex:1;background:var(--bg);padding:10px;border-radius:9px}
 #chat button{color:var(--mint)}
 #messages{overflow:auto;max-height:160px;overflow-wrap:anywhere;margin:10px 0;line-height:1.6}
+#authSlot{color-scheme:light;color:#fff7e9;width:fit-content;max-width:100%}
 .authNote{font-size:14px;margin:24px 0 12px}
 #policy{color:var(--mint);text-decoration:underline}
 html:lang(ur) :is(h1,.intro p,#topics button,.tag){direction:rtl;line-height:1.65}
