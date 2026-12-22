@@ -144,7 +144,6 @@ function handle(m){
   render();break
  case 'home':$('profile').disabled=false;screen();break
  case 'waiting':showSearch(m.duration);break
- case 'intro':showMatchIntro(m);break
  case 'round':round(m);break
  case 'reveal':
   clearInterval(timer)

@@ -31,21 +31,6 @@ function showSearch(duration=5000){
  }
 }
 
-function showMatchIntro(m){
- screen(`<div id="matchIntro" class="card searchCard">
- <div role="status">
- <div class="searchState">${opponentLabel(m)}</div>
- <h2>${t('Computer opponent')}</h2>
- <p>This match won’t affect state rankings.</p>
- </div>
- <button id="cancel" class="secondary">Cancel</button>
- </div>`)
- $('cancel').onclick=()=>{
-  $('cancel').disabled=true
-  send('leave')
- }
-}
-
 // Cosmetic only. Use the same fictional state in every round, results and
 // history, even when the viewer has since changed their own region.
 const stateIds=[1,2,3,4,6,9,10,11,12,14,15,16,19,20,21,22,23,24,25,27,28,29,30,31,32,33,34,35]
@@ -59,7 +44,8 @@ function opponentLabel(m){
  if(!m.identity)return t('Practice bot')
  const {avatar,name,computer}=m.identity
  const label=computer?simulatedLabel(name,selected):name+' · '+regions[m.opponent].name
- return avatars[avatar]+' '+label
+ const badge=computer?`<span class="aiBadge" title="${t('Computer opponent')}" aria-label="${t('Computer opponent')}">AI</span>`:''
+ return avatars[avatar]+' '+label+badge
 }
 
 function historyOpponent(row){

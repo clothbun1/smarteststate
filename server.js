@@ -2,7 +2,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const {DatabaseSync}=require('node:sqlite')
 const {WebSocketServer}=require('ws')
 const quiz=require('./questions')
-const {searchMs,introMs,computerOpponent}=require('./matchmaking')
+const {searchMs,computerOpponent}=require('./matchmaking')
 const regions=require('./public/regions.json')
 const db=new DatabaseSync(process.env.DB_FILE||'scores.sqlite')
 db.exec('CREATE TABLE IF NOT EXISTS region(id INTEGER PRIMARY KEY, rating INTEGER DEFAULT 1500, games INTEGER DEFAULT 0, wins INTEGER DEFAULT 0, correct INTEGER DEFAULT 0)')
@@ -66,13 +66,12 @@ function host(p){
  p.expiry=setTimeout(()=>{detach(p);send(p,'expired')},600000)
  send(p,'room',{code})
 }
-function match(a,b,kind=b?'Live':'Practice',deck,practiceOpponent=null){
- const fromSearch=!!practiceOpponent
+function match(a,b,kind=b?'Live':'Practice',deck,fromSearch=false){
  const solo=kind==='Cup'
  if(b)b.category=a.category
  const ranked=kind==='Live'&&!!b&&a.key!==b.key&&a.id!==b.id
  for(const p of [a,b].filter(Boolean))p.identity=profiles.identity(p.key)
- const players=[a,b||{...(practiceOpponent||{id:null}),recent:[]}]
+ const players=[a,b||{...(fromSearch?computerOpponent():{id:null}),recent:[]}]
  const questions=deck||quiz(new Set(players.flatMap(p=>p.recent)),players)
  let index=0,timer,botTimer,start,phase
  const both=fn=>players.forEach((p,i)=>fn(p,players[1-i],i))
@@ -207,13 +206,7 @@ sockets.on('connection',(p,req)=>{
   queue.add(p)
   p.searchUntil=Date.now()+searchMs
   p.searchTimeout=setTimeout(()=>{
-   if(!queue.delete(p)||p.readyState!==1)return
-   const opponent=computerOpponent()
-   send(p,'intro',{identity:opponent.identity})
-   // detach() also cancels this timer on leave, disconnect or another search.
-   p.searchTimeout=setTimeout(()=>{
-    if(p.readyState===1)match(p,null,'Practice',null,opponent)
-   },introMs)
+   if(queue.delete(p)&&p.readyState===1)match(p,null,'Practice',null,true)
   },searchMs)
   send(p,'waiting',{duration:searchMs})
  })

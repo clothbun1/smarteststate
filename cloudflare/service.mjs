@@ -175,8 +175,8 @@ async function serve(db,m,key){
    if(now>=deadline){
     // Race a final real join or cancellation using the same revision. Only one wins.
     people[1]=computerOpponent()
-    Object.assign(d,{kind:'Practice',fromSearch:true,since:now})
-    await run("UPDATE arena SET status='intro',rev=rev+1,data=?,changed=? WHERE id=? AND status='queue' AND b IS NULL AND rev=?",JSON.stringify(d),now,game,rev)
+    Object.assign(d,{kind:'Practice',fromSearch:true,deck:quiz(new Set(),people),since:now})
+    await run("UPDATE arena SET status='play',rev=rev+1,data=?,changed=? WHERE id=? AND status='queue' AND b IS NULL AND rev=?",JSON.stringify(d),now,game,rev)
     continue
    }
    if(now-row.changed>1000){
@@ -190,16 +190,8 @@ async function serve(db,m,key){
    }
    return out(Math.max(1,Math.min(850,deadline-Date.now())))
   }
-  if(status==='intro'){
-   const tag=game+'-intro'
-   const remaining=d.since+introMs-now
-   if(remaining>0){
-    if(m.last!==tag)emit('intro',{tag,identity:people[1].identity})
-    return out(remaining)
-   }
-   // Generate the first question only after the introduction has finished.
-   status='play'
-  }
+  // Resume matches already in the previous deployment's introduction phase.
+  if(status==='intro')status='play'
   // Both language choices are known only after pairing. Commit one shared draw
   // under the arena revision before either player can see the first question.
   if(status==='play'&&!d.deck){
