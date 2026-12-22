@@ -99,10 +99,9 @@ function round(m){
  const header=mode==='Live'?'':`<div class="matchtype">${t(matchType)}${mode==='Practice'?'':' · '+t('Unranked')}</div>`
  screen(`${header}<div class="score"><div class="mint">${regions[selected].name} · ${t("You")}<strong id="me">${m.score}</strong></div>VS<div>${opponent}<strong id="them">${m.other}</strong></div></div>
  <div class="card"><div class="between"><span>${lang==='en'?'Question '+m.number+' of 5':t('Question')+' '+m.number+'/5'}</span><span id="time"></span></div><div class="timer"><div id="bar"></div></div>
- <h2 id="prompt"></h2><div class="answers"></div>
+ <div id="prompt"></div><div class="answers"></div>
  <div id="feedback" aria-live="polite"></div></div><button id="leave">Leave match</button>`)
- $('prompt').textContent=m.question.replace(/ (?=(?:[1-9]\. [A-Z]|Statement II:|Select the correct answer))/g,'\n')
- $('prompt').classList.toggle('long',m.question.length>120)
+ renderPrompt($('prompt'),m.question)
  const answers=document.querySelector('.answers')
  answers.classList.toggle('long',m.options.some(x=>x.length>50))
  m.options.forEach((option,index)=>{
