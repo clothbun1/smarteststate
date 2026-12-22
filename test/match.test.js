@@ -129,6 +129,8 @@ test('Chrome: live game, persisted standings, cancellation, practice and disconn
  const started=Date.now()
  await c.click('#join')
  await c.waitForSelector('#matchProgress')
+ assert.equal((await c.innerText('.searchCard')).trim(),'Finding an opponent…')
+ assert.equal(await c.getAttribute('#cancel','aria-label'),'Cancel search')
  assert.equal(await c.getAttribute('#matchProgress','max'),'5000')
  await c.waitForFunction(()=>document.querySelector('#matchProgress')?.value>300)
  assert.ok(await c.evaluate(()=>document.body.scrollWidth<=innerWidth))

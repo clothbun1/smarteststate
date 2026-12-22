@@ -59,8 +59,6 @@ Unranked|बिना रैंक|क्रमवारीबाहेर
 Finding an opponent…|प्रतिद्वंद्वी की तलाश…|प्रतिस्पर्धी शोधत आहोत…
 Computer practice|कंप्यूटर के साथ अभ्यास|संगणकासोबत सराव
 Simulated match|सिम्युलेटेड मैच|सिम्युलेटेड सामना
-Starting match…|मैच शुरू हो रहा है…|सामना सुरू होत आहे…
-If no one joins in 5 seconds, computer practice starts automatically. State rankings won’t change.|5 सेकंड में कोई खिलाड़ी नहीं मिला तो कंप्यूटर के साथ अभ्यास शुरू होगा। राज्य की रैंकिंग नहीं बदलेगी।|5 सेकंदांत खेळाडू न मिळाल्यास संगणकासोबत सराव सुरू होईल. राज्याची क्रमवारी बदलणार नाही.
 Cancel search|खोज रोकें|शोध थांबवा
 You|आप|तुम्ही
 Question|प्रश्न|प्रश्न

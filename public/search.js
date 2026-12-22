@@ -4,24 +4,15 @@ function showSearch(duration=5000){
  $('modal').close()
  $('profile').disabled=true
  screen(`<div class="card searchCard">
- <div class="searchState">${shape(selected)}<span>${regions[selected].name}</span></div>
+ <button id="cancel" aria-label="${t('Cancel search')}" title="${t('Cancel search')}">${icon('x')}</button>
  <h2 id="searchTitle" role="status">${t('Finding an opponent…')}</h2>
- <div class="searchMeter">
-  <progress id="matchProgress" max="5000" value="0" aria-labelledby="searchTitle"></progress>
-  <span id="countdown"></span>
- </div>
- <p>If no one joins in 5 seconds, computer practice starts automatically. State rankings won’t change.</p>
- <button id="cancel" class="secondary">Cancel search</button>
+ <progress id="matchProgress" max="5000" value="0" aria-labelledby="searchTitle"></progress>
  </div>`)
  const until=performance.now()+duration
  const tick=()=>{
   const left=Math.max(0,until-performance.now())
   $('matchProgress').value=5000-left
-  $('countdown').textContent=Math.ceil(left/1000)+'s'
-  if(left===0){
-   clearInterval(timer)
-   $('searchTitle').textContent=t('Starting match…')
-  }
+  if(left===0)clearInterval(timer)
  }
  timer=setInterval(tick,50)
  tick()
