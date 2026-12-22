@@ -110,7 +110,7 @@ async function serve(db,m,key){
   if(!Number.isInteger(m.id)||m.id<0||m.id>=36)return out()
   const person=await get(`UPDATE guest SET budget=CASE WHEN windowStart<? THEN 1 ELSE budget+1 END,windowStart=CASE WHEN windowStart<? THEN ? ELSE windowStart END,seen=? WHERE id=? AND (windowStart<? OR budget<20) RETURNING name,avatar`,now-60000,now-60000,now,now,key,now-60000)
   if(!person){emit('limit');return out()}
-  if(game)await run("UPDATE arena SET status='closed',rev=rev+1 WHERE id=? AND (a=? OR b=?) AND status IN ('queue','host','done')",game,key,key)
+  if(game)await run("UPDATE arena SET status='closed',rev=rev+1 WHERE id=? AND (a=? OR b=?) AND status IN ('queue','intro','host','done')",game,key,key)
   game=null
   let category='mixed'
   const human={id:m.id,identity:person,lang:['hi','mr'].includes(m.lang)?m.lang:'en'}
@@ -175,8 +175,8 @@ async function serve(db,m,key){
    if(now>=deadline){
     // Race a final real join or cancellation using the same revision. Only one wins.
     people[1]=computerOpponent()
-    Object.assign(d,{kind:'Practice',fromSearch:true,deck:quiz(new Set(),people),since:now})
-    await run("UPDATE arena SET status='play',rev=rev+1,data=?,changed=? WHERE id=? AND status='queue' AND b IS NULL AND rev=?",JSON.stringify(d),now,game,rev)
+    Object.assign(d,{kind:'Practice',fromSearch:true,since:now})
+    await run("UPDATE arena SET status='intro',rev=rev+1,data=?,changed=? WHERE id=? AND status='queue' AND b IS NULL AND rev=?",JSON.stringify(d),now,game,rev)
     continue
    }
    if(now-row.changed>1000){
@@ -190,12 +190,22 @@ async function serve(db,m,key){
    }
    return out(Math.max(1,Math.min(850,deadline-Date.now())))
   }
+  if(status==='intro'){
+   const tag=game+'-intro'
+   const remaining=d.since+introMs-now
+   if(remaining>0){
+    if(m.last!==tag)emit('intro',{tag,identity:people[1].identity})
+    return out(remaining)
+   }
+   // Generate the first question only after the introduction has finished.
+   status='play'
+  }
   // Both language choices are known only after pairing. Commit one shared draw
   // under the arena revision before either player can see the first question.
   if(status==='play'&&!d.deck){
    d.deck=quiz(new Set(),people)
    d.since=now
-   await run('UPDATE arena SET rev=rev+1,data=?,changed=? WHERE id=? AND rev=?',JSON.stringify(d),now,game,rev)
+   await run('UPDATE arena SET status=?,rev=rev+1,data=?,changed=? WHERE id=? AND rev=?',status,JSON.stringify(d),now,game,rev)
    continue
   }
   if(status==='done'){

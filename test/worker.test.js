@@ -105,8 +105,20 @@ test('Worker search expires at 5s, keeps computer results personal and never cha
  assert.notEqual(late.game,game)
  assert(event(late,'waiting'))
  await post('b','leave',{game:late.game})
- let response=await post('a','poll',{game})
+ const intro=await post('a','poll',{game})
+ const notice=event(intro,'intro')
+ assert.equal(notice.identity.computer,true)
+ assert.equal(intro.delay,3000)
+ assert(!event(intro,'round'))
+ now+=2999
+ const early=await post('a','answer',{game,last:notice.tag,number:1,choice:1})
+ assert.deepEqual(early.events,[])
+ assert.equal(early.delay,1)
+ now++
+ let response=await post('a','poll',{game,last:notice.tag})
  const first=event(response,'round')
+ assert.equal(first.duration,15000)
+ assert.deepEqual(first.identity,notice.identity)
  assert.equal(first.kind,'Practice')
  assert.equal(first.opponent,null)
  assert.equal(first.identity.computer,true)
@@ -153,4 +165,19 @@ test('Worker preserves a live pairing made just before timeout and honors cancel
  assert.equal(round.kind,'Live')
  assert.equal(round.opponent,4)
  assert(!round.identity.computer)
+})
+
+test('Leaving during the introduction cancels the match before the first question',async t=>{
+ const {post,event,db}=await workerFixture(t)
+ let now=Date.now()
+ t.mock.method(Date,'now',()=>now)
+ await post('a','init')
+ const {game}=await post('a','join',{id:1})
+ now+=5000
+ assert(event(await post('a','poll',{game}),'intro'))
+ assert(event(await post('a','leave',{game}),'home'))
+ now+=3000
+ assert(!event(await post('a','poll',{game}),'round'))
+ assert.equal(db.prepare('SELECT status FROM arena WHERE id=?').get(game).status,'closed')
+ assert.equal(db.prepare('SELECT count(*) n FROM ranking').get().n,0)
 })
