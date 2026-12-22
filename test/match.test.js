@@ -137,7 +137,10 @@ test('Chrome: live game, persisted standings, cancellation, practice and disconn
  assert.match(await c.innerText('.matchtype'),/Computer practice/i)
  const opponentText=()=>c.locator('.score>div:last-child').evaluate(el=>el.firstChild.textContent.trim())
  const label=await opponentText()
- assert.match(label,/^[A-Za-z]+$/)
+ const [name,state]=label.split(' · ')
+ assert.match(name,/^[A-Za-z]+$/)
+ assert.ok(require('../public/regions.json').some(r=>r.name===state))
+ assert.notEqual(state,'Delhi')
  assert.equal(await c.locator('#practiceOffer,#matchIntro,#practice').count(),0)
  for(let n=1;n<=5;n++){
   await c.getByText('Question '+n+' of 5').waitFor()
@@ -147,6 +150,7 @@ test('Chrome: live game, persisted standings, cancellation, practice and disconn
  }
  await c.waitForSelector('#again')
  assert.match(await c.innerText('.card'),/No rating change/)
+ assert.ok((await c.innerText('.card')).includes(label))
  assert.equal(await c.innerText('#again'),'Find live opponent')
  await c.click('#again')
  await c.click('#cancel')

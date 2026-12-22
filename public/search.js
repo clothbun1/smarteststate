@@ -31,13 +31,23 @@ function showSearch(duration=5000){
  }
 }
 
+// Display only. Use the original home region so match history keeps the same label.
+const stateIds=[1,2,3,4,6,9,10,11,12,14,15,16,19,20,21,22,23,24,25,27,28,29,30,31,32,33,34,35]
+function simulatedLabel(name,home){
+ const choices=stateIds.filter(id=>id!==home)
+ const seed=Array.from(name).reduce((value,c)=>(31*value+c.charCodeAt(0))>>>0,home)
+ return name+' · '+regions[choices[seed%choices.length]].name
+}
+
 function opponentLabel(m){
  if(!m.identity)return t('Practice bot')
  const {avatar,name,computer}=m.identity
- return computer?name:avatars[avatar]+' '+name+' · '+regions[m.opponent].name
+ if(computer)return simulatedLabel(name,selected)
+ return avatars[avatar]+' '+name+' · '+regions[m.opponent].name
 }
 
 function historyOpponent(row){
  const simulated=row.kind==='Practice' && row.opponent===null && row.rival!=='Practice bot'
- return row.rival+'<div class="muted">'+t(simulated?'Simulated match':row.kind)
+ const label=simulated?simulatedLabel(row.rival,row.region):row.rival
+ return label+'<div class="muted">'+t(simulated?'Simulated match':row.kind)
 }
