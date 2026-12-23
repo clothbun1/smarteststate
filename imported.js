@@ -10,4 +10,5 @@ function loadBank(items, source) {
 }
 module.exports = [...loadBank(require('./cds.json'), 'cds'), ...loadBank(require('./pandey.json'), 'pandey'),
  ...loadBank(require('./pandey-markdown.json'), 'pandey'),
- ...loadBank(require('./general-studies.json'), 'general-studies')]
+ ...loadBank(require('./general-studies.json'), 'general-studies'),
+ ...loadBank(require('./general-studies-review.json'), 'general-studies')]

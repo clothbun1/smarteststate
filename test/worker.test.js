@@ -50,7 +50,7 @@ async function workerFixture(t,clientId){
  const {default:worker}=await import('../dist/index.mjs?match='+encodeURIComponent(t.name))
  const origin='https://example.org'
  const fetch=async (path,options)=>worker.fetch(new Request(origin+path,options),{DB,GOOGLE_CLIENT_ID:clientId})
- for(const path of ['/cds.json','/general-studies.json','/pandey.json','/pandey-markdown.json','/imported.js']) assert.equal((await fetch(path)).status,404)
+ for(const path of ['/cds.json','/general-studies-review.json','/general-studies.json','/pandey.json','/pandey-markdown.json','/imported.js']) assert.equal((await fetch(path)).status,404)
  assert.doesNotMatch(await (await fetch('/')).text(),/id="category"|cds-link/)
  const post=async (key,type,params={})=>{
   const res=await fetch('/api',{method:'POST',headers:{origin,cookie:cookies.get(key)||'','Content-Type':'application/json'},
