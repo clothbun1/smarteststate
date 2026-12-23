@@ -4,7 +4,7 @@ function icons(){
  document.querySelectorAll('[data-icon]').forEach(el=>el.style.setProperty('--icon','url(/icons/'+el.dataset.icon+'.svg)'))
 }
 let regions,board=[],socket,timer,mode,opponent,selected=localStorage.region?Number(localStorage.region):null
-const palette=['#7fd2ff','#b09aff','#ffb469','#62dfbc','#ff8a99','#8caeff']
+const palette=['#0369A1','#7C3AED','#D97706','#0F766E','#BE123C','#4F46E5']
 function shape(id){
  const {d,box}=regions[id]
  return '<svg aria-hidden="true" viewBox="'+(box.endsWith(' 0')?'0 0 24 24':box)+'" fill="'+palette[id%6]+'">'+(box.endsWith(' 0')?'<circle cx="12" cy="12" r="4"/>':'<path d="'+d+'"/>')+'</svg>'
@@ -13,16 +13,16 @@ function drawMap(){
  const pins=[[176,123,t('Delhi'),1],[93,332,t('Mumbai'),-1],[389,268,t('Kolkata'),1],[186,465,t('Bengaluru'),1]]
  $('map').innerHTML=`
  <defs>
- <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.25" fill="var(--mint)"/></pattern>
- <pattern id="sky" width="46" height="46" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="#ffcf89" opacity=".22"/></pattern>
- <radialGradient id="halo"><stop stop-color="#ffac42" stop-opacity=".7"/><stop offset="1" stop-color="#ffac42" stop-opacity="0"/></radialGradient>
+ <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.25" fill="var(--brand)"/></pattern>
+ <pattern id="sky" width="46" height="46" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="var(--brand)" opacity=".22"/></pattern>
+ <radialGradient id="halo"><stop stop-color="var(--action)" stop-opacity=".7"/><stop offset="1" stop-color="var(--action)" stop-opacity="0"/></radialGradient>
  </defs>
  <rect x="-60" y="-64" width="680" height="650" fill="url(#sky)"/>
  ${regions.map((r,i)=>'<path d="'+r.d+'" fill="var(--map-fill)" stroke="var(--map-edge)" stroke-width="1"/><path d="'+r.d+'" fill="url(#dots)" opacity="'+(.48+i%6*.09)+'"/>').join('')}
- <path d="M93 332 Q32 145 176 123 Q359 58 389 268 Q378 452 186 465 Q98 464 93 332 M176 123 Q310 320 186 465" fill="none" stroke="#ffdaa0" stroke-width="2" stroke-dasharray="7 7"/>
+ <path d="M93 332 Q32 145 176 123 Q359 58 389 268 Q378 452 186 465 Q98 464 93 332 M176 123 Q310 320 186 465" fill="none" stroke="#3730A3" stroke-width="2" stroke-dasharray="7 7"/>
  ${pins.map(([x,y,name,dir])=>`<g transform="translate(${x} ${y})">
- <circle r="44" fill="url(#halo)"/><circle r="18" fill="var(--map-fill)" fill-opacity=".65" stroke="var(--mint)" stroke-width="1.5"/><circle r="8" fill="#fff7e9" stroke="var(--mint)" stroke-width="4"/>
- <g transform="translate(${dir*(name.length*6+39)} -10)"><rect x="${-name.length*6-15}" y="-21" width="${name.length*12+30}" height="42" rx="11" fill="var(--deep)" stroke="var(--map-edge)" stroke-width="1.5"/><text fill="#fff7e9" text-anchor="middle" y="7" font-size="19" font-weight="700">${name}</text></g></g>`).join('')}
+ <circle r="44" fill="url(#halo)"/><circle r="18" fill="var(--map-fill)" fill-opacity=".65" stroke="var(--action)" stroke-width="1.5"/><circle r="8" fill="var(--panel)" stroke="var(--action)" stroke-width="4"/>
+ <g transform="translate(${dir*(name.length*6+39)} -10)"><rect x="${-name.length*6-15}" y="-21" width="${name.length*12+30}" height="42" rx="11" fill="var(--ink)" stroke="var(--map-edge)" stroke-width="1.5"/><text fill="var(--panel)" text-anchor="middle" y="7" font-size="19" font-weight="700">${name}</text></g></g>`).join('')}
  `
 }
 function render(){
