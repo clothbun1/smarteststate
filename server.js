@@ -68,11 +68,13 @@ function host(p){
 }
 function match(a,b,kind=b?'Live':'Practice',deck,fromSearch=false){
  const solo=kind==='Cup'
- if(b)b.category=a.category
+ const privateGame=kind==='Friend'||(kind==='Practice'&&!fromSearch)||(kind==='Rematch'&&a.privateGame===true)
+ a.privateGame=privateGame
+ if(b){b.category=a.category;b.privateGame=privateGame}
  const ranked=kind==='Live'&&!!b&&a.key!==b.key&&a.id!==b.id
  for(const p of [a,b].filter(Boolean))p.identity=profiles.identity(p.key)
  const players=[a,b||{...(fromSearch?computerOpponent():{id:null}),recent:[]}]
- const questions=deck||quiz(new Set(players.flatMap(p=>p.recent)),players,a.category)
+ const questions=deck||quiz(new Set(players.flatMap(p=>p.recent)),players,a.category,privateGame)
  let index=0,timer,botTimer,start,phase
  const both=fn=>players.forEach((p,i)=>fn(p,players[1-i],i))
  function finish(leaver){

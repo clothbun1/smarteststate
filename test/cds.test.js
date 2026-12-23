@@ -88,3 +88,26 @@ test('Pandey import is unique across banks and preserves every keyed answer', ()
     if(record.fixed) assert.deepEqual(round.options,item.choices)
   }
 })
+
+test('Play live excludes every CDS record and leaves the complete bank intact', () => {
+  const signature = (prompt, options) => JSON.stringify([prompt,...[...options].sort()])
+  const cds = new Set(questions.map(q => signature(q.question,q.choices)))
+  const key = q => signature(q.en[0],q.en.slice(1))
+  assert.equal(cds.size,1338)
+  assert.equal(quiz.reservoir.filter(q=>cds.has(key(q))).length,1338)
+  assert.equal(quiz.liveReservoir.length,quiz.reservoir.length-1338)
+  for(const item of quiz.liveReservoir) assert(!cds.has(key(item)))
+  for(const topic of quiz.topics){
+    // Warm both caches in alternating order, including the exhausted-pool path.
+    const exhausted=new Set(quiz.liveReservoir.map(q=>q.en[0]))
+    for(const recent of [new Set(),exhausted]){
+      quiz(recent,[],topic,true)
+      const deck=quiz(recent,[],topic)
+      assert.equal(deck.length,5)
+      for(const q of deck){
+        assert(!cds.has(signature(q.question,q.options)),topic)
+        assert(!('source' in q))
+      }
+    }
+  }
+})

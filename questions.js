@@ -75,6 +75,8 @@ function maths(){
 const imported = require('./imported')
 const topicNames = {geography:'Geography', history:'History & culture', sports:'Sports', science:'Science & technology'}
 const reservoir = [...decks.map(q => ({...q, category: topicNames[q.category]})), ...imported]
+// Keep provenance server-side. The same generic prompt can occur in both banks.
+const liveReservoir = reservoir.filter(q=>q.source!=='cds')
 
 function formatRound(q) {
  const order = q.fixed ? [1,2,3,4] : shuffle([1,2,3,4])
@@ -146,8 +148,9 @@ const topicFilters={
  cricket:q=>/\bcricket(?:ers?)?\b/i.test(q.en[0])&&!/^Match each|Only one Indian|should be hit|Jeev Milkha/i.test(q.en[0])
 }
 const topics=['mixed','capitals','shapes','math',...Object.keys(topicFilters)]
-const topicPools=new Map()
-function topicQuiz(topic,recent){
+// Never reuse a private game's cached category for a Play live draw.
+const topicCaches=new Map([[liveReservoir,new Map()],[reservoir,new Map()]])
+function topicQuiz(topic,recent,pool){
  if(topic==='math'){
   const rounds=[]
   while(rounds.length<5){
@@ -166,14 +169,16 @@ function topicQuiz(topic,recent){
    return round
   })
  }
- if(!topicPools.has(topic))topicPools.set(topic,reservoir.filter(topicFilters[topic]))
+ const topicPools=topicCaches.get(pool)
+ if(!topicPools.has(topic))topicPools.set(topic,pool.filter(topicFilters[topic]))
  return draw(topicPools.get(topic),recent).map(formatRound)
 }
 
-function quiz(recent, players = [],topic='mixed') {
- if(topic!=='mixed'&&topics.includes(topic))return topicQuiz(topic,recent)
+function quiz(recent, players = [],topic='mixed',privateGame=false) {
+ const pool=privateGame?reservoir:liveReservoir
+ if(topic!=='mixed'&&topics.includes(topic))return topicQuiz(topic,recent,pool)
  const translated = players.some(p => p.lang === 'hi' || p.lang === 'mr')
- return draw(translated ? decks : reservoir, recent).map(formatRound)
+ return draw(translated ? decks : pool, recent).map(formatRound)
 }
 
 // Daily Cup decks must be playable in every language with the same answer positions.
@@ -186,4 +191,4 @@ function cupDeck(category) {
  }
  return rounds.map(formatRound)
 }
-module.exports=Object.assign(quiz,{categories,topics,decks,reservoir,cupDeck,formatRound})
+module.exports=Object.assign(quiz,{categories,topics,decks,reservoir,liveReservoir,cupDeck,formatRound})

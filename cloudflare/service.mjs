@@ -154,7 +154,7 @@ async function serve(db,m,key,signedIn,configured){
   }
   if(!game){
    game=uid().slice(0,status==='host'?10:32).toUpperCase()
-   const data={kind,day,people:[human,{id:null}],deck:deck||(status==='play'?quiz(new Set(),[human],category):null),n:0,since:now,scores:[0,0],correct:[0,0],answers:[null,null],points:[0,0],delta:[null,null],series:0}
+   const data={kind,day,people:[human,{id:null}],deck:deck||(status==='play'?quiz(new Set(),[human],category,true):null),n:0,since:now,scores:[0,0],correct:[0,0],answers:[null,null],points:[0,0],delta:[null,null],series:0}
    await run('INSERT INTO arena VALUES(?,?,NULL,?,?,?,?,0,?)',game,key,m.id,category,status,now,JSON.stringify(data))
    if(status==='host'){emit('room',{code:game});return out(1100)}
    if(status==='queue'){
@@ -220,7 +220,7 @@ async function serve(db,m,key,signedIn,configured){
   // Both language choices are known only after pairing. Commit one shared draw
   // under the arena revision before either player can see the first question.
   if(status==='play'&&!d.deck){
-   d.deck=quiz(new Set(),people,category)
+   d.deck=quiz(new Set(),people,category,kind==='Friend'||(kind==='Practice'&&!d.fromSearch))
    d.since=now
    await run('UPDATE arena SET status=?,rev=rev+1,data=?,changed=? WHERE id=? AND rev=?',status,JSON.stringify(d),now,game,rev)
    continue
@@ -246,7 +246,8 @@ async function serve(db,m,key,signedIn,configured){
 
    if(m.type==='rematch'&&b&&d.wants!==i){
     if(d.wants===j){
-     Object.assign(d,{kind:'Rematch',chat:[],ended:null,answers:[null,null],scores:[0,0],correct:[0,0],points:[0,0],delta:[null,null],n:0,series:d.series+1,since:now,wants:null,finished:false,deck:quiz(new Set(d.deck.map(q=>q.question)),people,category)})
+     const privateGame=kind==='Friend'||d.privateGame===true
+     Object.assign(d,{kind:'Rematch',privateGame,chat:[],ended:null,answers:[null,null],scores:[0,0],correct:[0,0],points:[0,0],delta:[null,null],n:0,series:d.series+1,since:now,wants:null,finished:false,deck:quiz(new Set(d.deck.map(q=>q.question)),people,category,privateGame)})
      status='play'
     }else d.wants=i
     const changed=await run('UPDATE arena SET status=?,rev=rev+1,data=?,changed=? WHERE id=? AND rev=?',status,JSON.stringify(d),now,game,rev)
