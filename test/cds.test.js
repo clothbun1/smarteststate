@@ -1,7 +1,9 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
 const questions = require('../cds.json')
-const pandey = require('../pandey.json')
+const original = require('../pandey.json')
+const additions = require('../pandey-markdown.json')
+const pandey = [...original, ...additions]
 const all = [...questions, ...pandey]
 
 test('CDS reservoir has four distinct options and traceable, unique keyed items', () => {
@@ -66,7 +68,10 @@ test('Pandey import is unique across banks and preserves every keyed answer', ()
   const start = quiz.decks.length + questions.length
   const previous = new Set(quiz.reservoir.slice(0,start).map(item => key(item.en)))
   const ids = new Set()
-  assert.equal(pandey.length,16105)
+  assert.equal(original.length,16105)
+  assert.equal(additions.length,159)
+  assert.equal(new Set(additions.map(q=>q.line)).size, additions.length)
+  for(const q of additions) assert(q.line > 0 && q.keyLine > q.line)
   assert.equal(new Set(pandey.map(x=>x.category)).size,12)
   for(const [i,item] of pandey.entries()){
     const id = item.page + '/' + item.number

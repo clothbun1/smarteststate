@@ -8,4 +8,5 @@ function loadBank(items, source) {
   return {en, category, answer, fixed, source}
  })
 }
-module.exports = [...loadBank(require('./cds.json'), 'cds'), ...loadBank(require('./pandey.json'), 'pandey')]
+module.exports = [...loadBank(require('./cds.json'), 'cds'), ...loadBank(require('./pandey.json'), 'pandey'),
+ ...loadBank(require('./pandey-markdown.json'), 'pandey')]
