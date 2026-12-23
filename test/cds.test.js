@@ -4,7 +4,8 @@ const questions = require('../cds.json')
 const original = require('../pandey.json')
 const additions = require('../pandey-markdown.json')
 const pandey = [...original, ...additions]
-const all = [...questions, ...pandey]
+const studies = require('../general-studies.json')
+const all = [...questions, ...pandey, ...studies]
 
 test('CDS reservoir has four distinct options and traceable, unique keyed items', () => {
   const ids = new Set(), items = new Set()
@@ -114,5 +115,33 @@ test('Play live excludes every CDS record and leaves the complete bank intact', 
         assert(!('source' in q))
       }
     }
+  }
+})
+
+test('General Studies records are unique, available live and keep metadata private', () => {
+  const normalize = s => s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const signature = ([q,...o]) => [normalize(q),...o.map(normalize).sort()].join('|')
+  const seen = new Set(quiz.reservoir.filter(q=>q.source!=='general-studies').map(q=>signature(q.en)))
+  const live = quiz.liveReservoir.filter(q=>q.source==='general-studies')
+  assert.equal(studies.length,1706)
+  assert.equal(live.length,studies.length)
+  assert.equal(new Set(studies.map(q=>q.chapter+'/'+q.number)).size,studies.length)
+  const categories = new Set(pandey.map(q=>q.category))
+  for(const [i,q] of studies.entries()){
+    const item = live[i]
+    assert(q.line>0 && q.keyLine>q.line && categories.has(q.category),q.line)
+    assert.equal(item.category,q.category)
+    assert.deepEqual(item.en,[q.question,...q.choices])
+    assert.equal(q.choices.length,4)
+    assert.equal(new Set(q.choices.map(normalize)).size,4)
+    assert(item.en.every(x=>x.trim() && !x.includes('�')))
+    const id = signature(item.en)
+    assert(!seen.has(id),q.line)
+    seen.add(id)
+    const round = quiz.formatRound(item)
+    assert.deepEqual(Object.keys(round).sort(),['key','options','question'])
+    assert(q.choices[q.answer])
+    assert.equal(round.options[round.key],q.choices[q.answer])
+    if(item.fixed) assert.deepEqual(round.options,q.choices)
   }
 })

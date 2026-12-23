@@ -1,4 +1,4 @@
-// Both source banks use zero-based keys. Keep references to option letters
+// All source banks use zero-based keys. Keep references to option letters
 // and positions intact. Cloudflare computes these flags once, at build time.
 function loadBank(items, source) {
  return items.map(({question, choices, category, answer}) => {
@@ -9,4 +9,5 @@ function loadBank(items, source) {
  })
 }
 module.exports = [...loadBank(require('./cds.json'), 'cds'), ...loadBank(require('./pandey.json'), 'pandey'),
- ...loadBank(require('./pandey-markdown.json'), 'pandey')]
+ ...loadBank(require('./pandey-markdown.json'), 'pandey'),
+ ...loadBank(require('./general-studies.json'), 'general-studies')]
