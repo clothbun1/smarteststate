@@ -13,16 +13,16 @@ function drawMap(){
  const pins=[[176,123,t('Delhi'),1],[93,332,t('Mumbai'),-1],[389,268,t('Kolkata'),1],[186,465,t('Bengaluru'),1]]
  $('map').innerHTML=`
  <defs>
- <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.25" fill="#ffc16b"/></pattern>
+ <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.25" fill="var(--mint)"/></pattern>
  <pattern id="sky" width="46" height="46" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="#ffcf89" opacity=".22"/></pattern>
  <radialGradient id="halo"><stop stop-color="#ffac42" stop-opacity=".7"/><stop offset="1" stop-color="#ffac42" stop-opacity="0"/></radialGradient>
  </defs>
  <rect x="-60" y="-64" width="680" height="650" fill="url(#sky)"/>
- ${regions.map((r,i)=>'<path d="'+r.d+'" fill="#6a4029" stroke="#ca8654" stroke-width="1"/><path d="'+r.d+'" fill="url(#dots)" opacity="'+(.48+i%6*.09)+'"/>').join('')}
+ ${regions.map((r,i)=>'<path d="'+r.d+'" fill="var(--map-fill)" stroke="var(--map-edge)" stroke-width="1"/><path d="'+r.d+'" fill="url(#dots)" opacity="'+(.48+i%6*.09)+'"/>').join('')}
  <path d="M93 332 Q32 145 176 123 Q359 58 389 268 Q378 452 186 465 Q98 464 93 332 M176 123 Q310 320 186 465" fill="none" stroke="#ffdaa0" stroke-width="2" stroke-dasharray="7 7"/>
  ${pins.map(([x,y,name,dir])=>`<g transform="translate(${x} ${y})">
- <circle r="44" fill="url(#halo)"/><circle r="18" fill="#6a4029" fill-opacity=".65" stroke="#ffc16b" stroke-width="1.5"/><circle r="8" fill="#fff7e9" stroke="#ffc16b" stroke-width="4"/>
- <g transform="translate(${dir*(name.length*6+39)} -10)"><rect x="${-name.length*6-15}" y="-21" width="${name.length*12+30}" height="42" rx="11" fill="#392116" stroke="#ca8654" stroke-width="1.5"/><text fill="#fff7e9" text-anchor="middle" y="7" font-size="19" font-weight="700">${name}</text></g></g>`).join('')}
+ <circle r="44" fill="url(#halo)"/><circle r="18" fill="var(--map-fill)" fill-opacity=".65" stroke="var(--mint)" stroke-width="1.5"/><circle r="8" fill="#fff7e9" stroke="var(--mint)" stroke-width="4"/>
+ <g transform="translate(${dir*(name.length*6+39)} -10)"><rect x="${-name.length*6-15}" y="-21" width="${name.length*12+30}" height="42" rx="11" fill="var(--deep)" stroke="var(--map-edge)" stroke-width="1.5"/><text fill="#fff7e9" text-anchor="middle" y="7" font-size="19" font-weight="700">${name}</text></g></g>`).join('')}
  `
 }
 function render(){
